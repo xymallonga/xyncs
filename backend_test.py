@@ -148,10 +148,10 @@ def test_get_specific_aircraft():
         return False
 
 def test_create_flight_plan():
-    """Test 4: Create Flight Plan"""
-    print("\n4. Testing Create Flight Plan (POST /api/flight-plans)")
+    """Test 4: Enhanced Flight Plan Creation with all new fields"""
+    print("\n4. Testing Enhanced Flight Plan Creation (POST /api/flight-plans)")
     
-    # Sample flight plan data
+    # Enhanced flight plan data with all new fields
     flight_plan_data = {
         "aircraftId": "B-KJA",
         "from": "ZBAA",  # Beijing Capital International Airport
@@ -161,7 +161,15 @@ def test_create_flight_plan():
         "departureTime": "08:30",
         "arrivalTime": "10:45",
         "crewMembers": ["Captain John Smith", "First Officer Jane Doe", "Flight Engineer Bob Wilson"],
-        "burnOutFuel": "12500"
+        # Enhanced fields for fuel calculations
+        "zfw": "55000",  # Zero Fuel Weight in kg
+        "burnOutFuel": "12.5",  # Burn out fuel in tons
+        "distanceAirGrnd": "1200",  # Distance in nautical miles
+        "alternateDestFuel": "2.5",  # Alternate destination fuel in tons
+        "cruisingLevel": "FL370",  # Cruising flight level
+        "flightTime": "02:15",  # Flight time in hours:minutes
+        "returnSectorBurnout": "11.8",  # Return sector burnout in tons
+        "extraFuel": "1.5"  # Extra fuel in tons
     }
     
     try:
@@ -178,23 +186,56 @@ def test_create_flight_plan():
             print(f"   Aircraft: {created_plan['aircraft_id']}")
             print(f"   Route: {created_plan['from_airport']} → {created_plan['to_airport']}")
             
-            # Verify all fields are correctly saved
-            if (created_plan['aircraft_id'] == flight_plan_data['aircraftId'] and
+            # Verify all enhanced fields are correctly saved
+            enhanced_fields_check = (
+                created_plan['aircraft_id'] == flight_plan_data['aircraftId'] and
                 created_plan['from_airport'] == flight_plan_data['from'] and
-                created_plan['to_airport'] == flight_plan_data['to']):
-                print("   ✅ Create Flight Plan PASSED - Flight plan created successfully")
-                return True, created_plan['id']
+                created_plan['to_airport'] == flight_plan_data['to'] and
+                created_plan['zfw'] == flight_plan_data['zfw'] and
+                created_plan['burn_out_fuel'] == flight_plan_data['burnOutFuel'] and
+                created_plan['distance_air_grnd'] == flight_plan_data['distanceAirGrnd'] and
+                created_plan['alternate_dest_fuel'] == flight_plan_data['alternateDestFuel'] and
+                created_plan['cruising_level'] == flight_plan_data['cruisingLevel'] and
+                created_plan['flight_time'] == flight_plan_data['flightTime'] and
+                created_plan['return_sector_burnout'] == flight_plan_data['returnSectorBurnout'] and
+                created_plan['extra_fuel'] == flight_plan_data['extraFuel']
+            )
+            
+            if enhanced_fields_check:
+                print("   ✅ Enhanced Flight Plan Fields PASSED - All new fields saved correctly")
+                
+                # Check if fuel calculations are present
+                if 'fuel_calculations' in created_plan and created_plan['fuel_calculations']:
+                    fuel_calc = created_plan['fuel_calculations']
+                    print(f"   ✅ Fuel Calculations Present:")
+                    print(f"      Max Fuel: {fuel_calc.get('max_fuel', 'N/A')} tons")
+                    print(f"      Fuel Allowed: {fuel_calc.get('fuel_allowed', 'N/A')} tons")
+                    print(f"      Fuel Required: {fuel_calc.get('fuel_required', 'N/A')} tons")
+                    print(f"      Ideal Fuel: {fuel_calc.get('ideal_fuel', 'N/A')} tons")
+                    print(f"      Final Fuel: {fuel_calc.get('final_fuel', 'N/A')} tons")
+                    
+                    # Verify calculations are reasonable (not zero or error)
+                    required_calc_fields = ['max_fuel', 'fuel_allowed', 'fuel_required', 'ideal_fuel', 'final_fuel']
+                    if all(field in fuel_calc and fuel_calc[field] > 0 for field in required_calc_fields):
+                        print("   ✅ Fuel Calculations PASSED - All calculations computed successfully")
+                        return True, created_plan['id']
+                    else:
+                        print("   ❌ Fuel Calculations FAILED - Some calculations missing or zero")
+                        return False, None
+                else:
+                    print("   ❌ Fuel Calculations MISSING - No fuel calculations in response")
+                    return False, None
             else:
-                print("   ❌ Create Flight Plan FAILED - Data mismatch")
+                print("   ❌ Enhanced Flight Plan FAILED - Enhanced fields data mismatch")
                 return False, None
         else:
-            print(f"   ❌ Create Flight Plan FAILED - Status code: {response.status_code}")
+            print(f"   ❌ Create Enhanced Flight Plan FAILED - Status code: {response.status_code}")
             if response.text:
                 print(f"   Error details: {response.text}")
             return False, None
             
     except Exception as e:
-        print(f"   ❌ Create Flight Plan FAILED - Error: {str(e)}")
+        print(f"   ❌ Create Enhanced Flight Plan FAILED - Error: {str(e)}")
         return False, None
 
 def test_get_flight_plans():
