@@ -314,10 +314,10 @@ def test_fuel_calculation_api():
                 
                 # Verify calculations follow the expected formulas
                 # For B-KJA: Max Landing Weight = 66.36 tons
-                expected_max_fuel = round((66.36 - 0.3) + 12.5 + 0.5, 1)  # 78.56 tons
+                expected_max_fuel = round((66.36 - 0.3) + 12.5 + 0.5, 1)  # 79.1 tons
                 expected_fuel_required = round(11.8 + 12.5 + 0.2, 1)  # 24.5 tons
                 expected_ideal_fuel = round(24.5 + 1.5, 1)  # 26.0 tons
-                expected_final_fuel = round(78.56 - 55.0, 1)  # 23.56 tons (Max Fuel - ZFW)
+                expected_final_fuel = round(79.1 - 55.0, 1)  # 24.1 tons (Max Fuel - ZFW)
                 
                 print(f"   Expected vs Actual:")
                 print(f"      Max Fuel: Expected ~{expected_max_fuel}, Got {calculations['max_fuel']}")
