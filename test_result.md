@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the B737NG fuel calculator backend API that I just created. Please test: 1. Basic API Health: GET /api/ endpoint should return B737NG fuel calculator message 2. Aircraft Data: GET /api/aircraft should return all 8 B737NG aircraft (B-KJA through B-KJH) with their weight specifications 3. Specific Aircraft: GET /api/aircraft/B-KJA should return specific aircraft details 4. Flight Plan Creation: POST /api/flight-plans with sample flight plan data including aircraft selection, airports, times, crew members, and fuel data 5. Flight Plan Retrieval: GET /api/flight-plans should return created flight plans 6. Error Handling: Test invalid aircraft ID and missing required fields"
+user_problem_statement: "Test the enhanced B737NG fuel calculator backend with all the new features I just added: 1. Enhanced Aircraft Data: Test that all aircraft now include basic_weight and basic_index fields with the correct values 2. Enhanced Flight Plan Creation: Test POST /api/flight-plans with all new fields: zfw, burnOutFuel, distanceAirGrnd, alternateDestFuel, cruisingLevel, flightTime, returnSectorBurnout, extraFuel 3. Fuel Calculation API: Test POST /api/calculate-fuel endpoint that performs the 4-step fuel planning calculations 4. Real-time Calculations: Test that fuel calculations are performed correctly using the formulas"
 
 backend:
   - task: "API Health Check Endpoint"
@@ -117,7 +117,7 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - GET /api/ returns correct B737NG Fuel Calculator API message with 200 status code"
 
-  - task: "Aircraft Data Retrieval"
+  - task: "Enhanced Aircraft Data with Basic Weight and Index"
     implemented: true
     working: true
     file: "backend/server.py"
@@ -127,7 +127,7 @@ backend:
     status_history:
         - working: true
           agent: "testing"
-          comment: "✅ PASSED - GET /api/aircraft returns all 8 B737NG aircraft (B-KJA through B-KJH) with complete weight specifications including max_ramp_weight, max_takeoff_weight, max_landing_weight, and max_zero_fuel_weight"
+          comment: "✅ PASSED - GET /api/aircraft returns all 8 B737NG aircraft with enhanced data including basic_weight and basic_index fields. Verified correct values: B-KJA (41132 kg, BI 50.55), B-KJB (41317 kg, BI 50.20), B-KJC (41042 kg, BI 49.10), B-KJD (41103 kg, BI 51.08), B-KJE (41402 kg, BI 49.12), B-KJF (41472 kg, BI 48.31), B-KJH (41078 kg, BI 47.48)"
 
   - task: "Specific Aircraft Retrieval"
     implemented: true
@@ -139,9 +139,9 @@ backend:
     status_history:
         - working: true
           agent: "testing"
-          comment: "✅ PASSED - GET /api/aircraft/B-KJA returns correct specific aircraft details with 200 status code"
+          comment: "✅ PASSED - GET /api/aircraft/B-KJA returns correct specific aircraft details with enhanced fields including basic_weight and basic_index"
 
-  - task: "Flight Plan Creation"
+  - task: "Enhanced Flight Plan Creation with New Fields"
     implemented: true
     working: true
     file: "backend/server.py"
@@ -151,7 +151,7 @@ backend:
     status_history:
         - working: true
           agent: "testing"
-          comment: "✅ PASSED - POST /api/flight-plans successfully creates flight plans with aircraft selection, airports (ZBAA→ZSPD), departure/arrival times, crew members, and burn out fuel data. Returns 200 status with generated UUID"
+          comment: "✅ PASSED - POST /api/flight-plans successfully creates flight plans with all enhanced fields: zfw, burnOutFuel, distanceAirGrnd, alternateDestFuel, cruisingLevel, flightTime, returnSectorBurnout, extraFuel. Automatic fuel calculations are performed and included in response with all required fields: max_fuel, fuel_allowed, fuel_required, ideal_fuel, final_fuel"
 
   - task: "Flight Plan Retrieval"
     implemented: true
@@ -163,7 +163,31 @@ backend:
     status_history:
         - working: true
           agent: "testing"
-          comment: "✅ PASSED - GET /api/flight-plans successfully retrieves all created flight plans with complete data including flight plan number, route, and crew information"
+          comment: "✅ PASSED - GET /api/flight-plans successfully retrieves all created flight plans with complete enhanced data including fuel calculations"
+
+  - task: "Fuel Calculation API Endpoint"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/calculate-fuel endpoint performs 4-step fuel planning calculations correctly. Verified formulas: Max Fuel = (Max Landing Weight - 0.3) + Burn Out Fuel + 0.5, Fuel Required = Return Sector + Burn Out + 0.2, Ideal Fuel = Fuel Required + Extra, Final Fuel = Max Fuel - ZFW. All calculations match expected aviation standards"
+
+  - task: "Real-time Calculations with Different Aircraft"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Real-time fuel calculations work correctly for different aircraft (B-KJB, B-KJD) with varying parameters. Calculations adapt properly to different aircraft specifications and input values, producing reasonable and accurate results"
 
   - task: "Error Handling and Validation"
     implemented: true
@@ -178,26 +202,24 @@ backend:
           comment: "✅ PASSED - All error handling works correctly: 1) Invalid aircraft ID returns 404, 2) Missing required fields in flight plan returns 422 validation error, 3) Invalid aircraft ID in flight plan creation returns 400 error"
 
 frontend:
-  # No frontend testing requested in this review
+  # No frontend testing requested in this enhanced review
 
 metadata:
   created_by: "testing_agent"
-  version: "1.0"
-  test_sequence: 1
+  version: "2.0"
+  test_sequence: 2
   run_ui: false
 
 test_plan:
   current_focus:
-    - "API Health Check Endpoint"
-    - "Aircraft Data Retrieval"
-    - "Specific Aircraft Retrieval"
-    - "Flight Plan Creation"
-    - "Flight Plan Retrieval"
-    - "Error Handling and Validation"
+    - "Enhanced Aircraft Data with Basic Weight and Index"
+    - "Enhanced Flight Plan Creation with New Fields"
+    - "Fuel Calculation API Endpoint"
+    - "Real-time Calculations with Different Aircraft"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
 
 agent_communication:
     - agent: "testing"
-      message: "Completed comprehensive backend API testing for B737NG Fuel Calculator. All 6 test categories passed successfully: 1) API health check returns correct message, 2) Aircraft data endpoint returns all 8 B737NG aircraft with complete specifications, 3) Specific aircraft retrieval works correctly, 4) Flight plan creation with realistic data (Beijing to Shanghai route) works perfectly, 5) Flight plan retrieval returns created plans, 6) Error handling properly validates invalid aircraft IDs and missing fields. Backend API is fully functional and ready for production use."
+      message: "Completed comprehensive testing of enhanced B737NG Fuel Calculator backend API. All 8 test categories passed successfully including new enhanced features: 1) Enhanced aircraft data with basic_weight and basic_index fields verified for all 7 specified aircraft, 2) Enhanced flight plan creation with all new fields (zfw, burnOutFuel, distanceAirGrnd, alternateDestFuel, cruisingLevel, flightTime, returnSectorBurnout, extraFuel) working perfectly, 3) Fuel calculation API endpoint performing accurate 4-step calculations using aviation standard formulas, 4) Real-time calculations adapting correctly to different aircraft specifications. Backend API with enhanced features is fully functional and ready for production use."
