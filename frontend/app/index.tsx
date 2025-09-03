@@ -10,6 +10,10 @@ export default function Index() {
     router.push('/aircraft-selection');
   };
 
+  const handleViewSavedPlans = () => {
+    router.push('/saved-plans');
+  };
+
   return (
     <SafeAreaView style={styles.safeContainer}>
       <StatusBar barStyle="light-content" backgroundColor="#1a365d" />
@@ -32,23 +36,42 @@ export default function Index() {
             </View>
             <View style={styles.feature}>
               <Ionicons name="checkmark-circle" size={20} color="#10b981" />
-              <Text style={styles.featureText}>Flight planning forms</Text>
+              <Text style={styles.featureText}>Advanced fuel planning</Text>
             </View>
             <View style={styles.feature}>
               <Ionicons name="checkmark-circle" size={20} color="#10b981" />
-              <Text style={styles.featureText}>Weight & balance data</Text>
+              <Text style={styles.featureText}>Passenger & crew tracking</Text>
+            </View>
+            <View style={styles.feature}>
+              <Ionicons name="checkmark-circle" size={20} color="#10b981" />
+              <Text style={styles.featureText}>Weather information</Text>
+            </View>
+            <View style={styles.feature}>
+              <Ionicons name="checkmark-circle" size={20} color="#10b981" />
+              <Text style={styles.featureText}>Flight plan storage</Text>
             </View>
           </View>
         </View>
 
-        <TouchableOpacity 
-          style={styles.startButton}
-          onPress={handleStartPlanning}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.startButtonText}>Start Flight Planning</Text>
-          <Ionicons name="arrow-forward" size={24} color="#fff" />
-        </TouchableOpacity>
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity 
+            style={styles.startButton}
+            onPress={handleStartPlanning}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.startButtonText}>New Flight Plan</Text>
+            <Ionicons name="add-circle" size={24} color="#fff" />
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.savedButton}
+            onPress={handleViewSavedPlans}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.savedButtonText}>View Saved Plans</Text>
+            <Ionicons name="folder-open" size={24} color="#60a5fa" />
+          </TouchableOpacity>
+        </View>
 
         <Text style={styles.footer}>
           Aircraft B-KJA through B-KJH supported
@@ -110,6 +133,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginLeft: 12,
   },
+  buttonContainer: {
+    marginVertical: 24,
+  },
   startButton: {
     backgroundColor: '#3b82f6',
     flexDirection: 'row',
@@ -118,11 +144,28 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 12,
-    marginVertical: 24,
+    marginBottom: 16,
   },
   startButtonText: {
     color: '#fff',
     fontSize: 18,
+    fontWeight: '600',
+    marginRight: 8,
+  },
+  savedButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: '#60a5fa',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+  },
+  savedButtonText: {
+    color: '#60a5fa',
+    fontSize: 16,
     fontWeight: '600',
     marginRight: 8,
   },

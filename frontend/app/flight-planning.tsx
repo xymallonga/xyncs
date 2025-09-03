@@ -24,6 +24,15 @@ interface FlightPlan {
   departureTime: string;
   arrivalTime: string;
   crewMembers: string[];
+  adults: number;
+  infants: number;
+  totalCrew: number;
+  totalSouls: number;
+  checkInTime: string;
+  endOfDuty: string;
+  weatherFrom: string;
+  weatherTo: string;
+  comments: string;
   zfw: string;
   burnOutFuel: string;
   distanceAirGrnd: string;
@@ -66,6 +75,15 @@ export default function FlightPlanning() {
     departureTime: '',
     arrivalTime: '',
     crewMembers: ['', '', '', '', '', '', '', ''],
+    adults: 0,
+    infants: 0,
+    totalCrew: 0,
+    totalSouls: 0,
+    checkInTime: '',
+    endOfDuty: '',
+    weatherFrom: '',
+    weatherTo: '',
+    comments: '',
     zfw: '',
     burnOutFuel: '',
     distanceAirGrnd: '',
@@ -84,10 +102,21 @@ export default function FlightPlanning() {
   }, [aircraftId]);
 
   useEffect(() => {
-    if (aircraftData && (flightPlan.zfw || flightPlan.burnOutFuel || flightPlan.returnSectorBurnout || flightPlan.extraFuel)) {
+    if (aircraftData && (flightPlan.zfw || flightPlan.burnOutFuel || flightPlan.returnSectorBurnout || flightPlan.extraFuel || flightPlan.checkInTime || flightPlan.flightTime)) {
       calculateFuel();
     }
-  }, [flightPlan.zfw, flightPlan.burnOutFuel, flightPlan.returnSectorBurnout, flightPlan.extraFuel, aircraftData]);
+  }, [flightPlan.zfw, flightPlan.burnOutFuel, flightPlan.returnSectorBurnout, flightPlan.extraFuel, flightPlan.checkInTime, flightPlan.flightTime, aircraftData]);
+
+  useEffect(() => {
+    // Calculate total souls when passenger numbers or crew change
+    const totalSouls = flightPlan.adults + flightPlan.infants + flightPlan.totalCrew;
+    if (totalSouls !== flightPlan.totalSouls) {
+      setFlightPlan(prev => ({
+        ...prev,
+        totalSouls: totalSouls
+      }));
+    }
+  }, [flightPlan.adults, flightPlan.infants, flightPlan.totalCrew]);
 
   const fetchAircraftData = async () => {
     try {
@@ -114,6 +143,14 @@ export default function FlightPlanning() {
       if (response.ok) {
         const data = await response.json();
         setFuelCalculations(data.calculations);
+        
+        // Update end of duty time if calculated
+        if (data.end_of_duty && data.end_of_duty !== flightPlan.endOfDuty) {
+          setFlightPlan(prev => ({
+            ...prev,
+            endOfDuty: data.end_of_duty
+          }));
+        }
       }
     } catch (error) {
       console.error('Error calculating fuel:', error);
@@ -124,7 +161,51 @@ export default function FlightPlanning() {
     router.back();
   };
 
-  const handleInputChange = (field: keyof FlightPlan, value: string) => {
+  const handleReset = () => {
+    Alert.alert(
+      'Reset Form',
+      'Are you sure you want to reset all fields? This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Reset', 
+          style: 'destructive',
+          onPress: () => {
+            setFlightPlan({
+              aircraftId: aircraftId as string || '',
+              from: '',
+              to: '',
+              date: new Date().toISOString().split('T')[0],
+              flightPlanNumber: '',
+              departureTime: '',
+              arrivalTime: '',
+              crewMembers: ['', '', '', '', '', '', '', ''],
+              adults: 0,
+              infants: 0,
+              totalCrew: 0,
+              totalSouls: 0,
+              checkInTime: '',
+              endOfDuty: '',
+              weatherFrom: '',
+              weatherTo: '',
+              comments: '',
+              zfw: '',
+              burnOutFuel: '',
+              distanceAirGrnd: '',
+              alternateDestFuel: '',
+              cruisingLevel: '',
+              flightTime: '',
+              returnSectorBurnout: '',
+              extraFuel: ''
+            });
+            setFuelCalculations(null);
+          }
+        }
+      ]
+    );
+  };
+
+  const handleInputChange = (field: keyof FlightPlan, value: string | number) => {
     setFlightPlan(prev => ({
       ...prev,
       [field]: value
@@ -158,7 +239,8 @@ export default function FlightPlanning() {
 
       if (response.ok) {
         Alert.alert('Success', 'Flight plan saved successfully!', [
-          { text: 'OK', onPress: () => router.push('/') }
+          { text: 'View Saved Plans', onPress: () => router.push('/saved-plans') },
+          { text: 'New Plan', onPress: () => router.push('/') }
         ]);
       } else {
         Alert.alert('Error', 'Failed to save flight plan. Please try again.');
@@ -178,9 +260,15 @@ export default function FlightPlanning() {
           <Ionicons name="arrow-back" size={24} color="#60a5fa" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Flight Planning</Text>
-        <TouchableOpacity onPress={handleSave} style={styles.saveButton}>
-          <Ionicons name="save" size={24} color="#10b981" />
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity onPress={handleReset} style={styles.resetButton}>
+            <Ionicons name="refresh" size={20} color="#ef4444" />
+            <Text style={styles.resetButtonText}>Reset</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleSave} style={styles.saveButton}>
+            <Ionicons name="save" size={24} color="#10b981" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <KeyboardAvoidingView 
@@ -309,7 +397,112 @@ export default function FlightPlanning() {
               </View>
             </View>
 
-            {/* New Fields Section */}
+            {/* Passengers and Total Souls Section */}
+            <View style={styles.soulsSection}>
+              <Text style={styles.sectionTitle}>Passengers & Souls on Board</Text>
+              
+              <View style={styles.rowContainer}>
+                <View style={[styles.formGroup, styles.quarterWidth]}>
+                  <Text style={styles.label}>Adults</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={flightPlan.adults.toString()}
+                    onChangeText={(value) => handleInputChange('adults', parseInt(value) || 0)}
+                    placeholder="0"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                  />
+                </View>
+                
+                <View style={[styles.formGroup, styles.quarterWidth]}>
+                  <Text style={styles.label}>Infants</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={flightPlan.infants.toString()}
+                    onChangeText={(value) => handleInputChange('infants', parseInt(value) || 0)}
+                    placeholder="0"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                  />
+                </View>
+                
+                <View style={[styles.formGroup, styles.quarterWidth]}>
+                  <Text style={styles.label}>Total Crew</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={flightPlan.totalCrew.toString()}
+                    onChangeText={(value) => handleInputChange('totalCrew', parseInt(value) || 0)}
+                    placeholder="0"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                  />
+                </View>
+                
+                <View style={[styles.formGroup, styles.quarterWidth]}>
+                  <Text style={styles.label}>Total Souls</Text>
+                  <View style={styles.readOnlyInput}>
+                    <Text style={styles.readOnlyText}>{flightPlan.totalSouls}</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {/* Check-in and End of Duty */}
+            <View style={styles.rowContainer}>
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Check-in Time (HH:MM)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.checkInTime}
+                  onChangeText={(value) => handleInputChange('checkInTime', value)}
+                  placeholder="06:00"
+                  placeholderTextColor="#64748b"
+                  maxLength={5}
+                />
+              </View>
+              
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>End of Duty (HH:MM)</Text>
+                <View style={styles.readOnlyInput}>
+                  <Text style={styles.readOnlyText}>{flightPlan.endOfDuty || '--:--'}</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Weather Section */}
+            <View style={styles.sectionDivider}>
+              <Text style={styles.sectionTitle}>Weather Information</Text>
+            </View>
+
+            <View style={styles.rowContainer}>
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Weather From</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.weatherFrom}
+                  onChangeText={(value) => handleInputChange('weatherFrom', value)}
+                  placeholder="Weather conditions"
+                  placeholderTextColor="#64748b"
+                  multiline
+                  numberOfLines={2}
+                />
+              </View>
+              
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Weather To</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.weatherTo}
+                  onChangeText={(value) => handleInputChange('weatherTo', value)}
+                  placeholder="Weather conditions"
+                  placeholderTextColor="#64748b"
+                  multiline
+                  numberOfLines={2}
+                />
+              </View>
+            </View>
+
+            {/* Flight Parameters Section */}
             <View style={styles.sectionDivider}>
               <Text style={styles.sectionTitle}>Flight Parameters</Text>
             </View>
@@ -424,6 +617,21 @@ export default function FlightPlanning() {
               </View>
             </View>
 
+            {/* Comments Section */}
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Comments</Text>
+              <TextInput
+                style={[styles.input, styles.commentInput]}
+                value={flightPlan.comments}
+                onChangeText={(value) => handleInputChange('comments', value)}
+                placeholder="Additional notes, remarks, or special instructions..."
+                placeholderTextColor="#64748b"
+                multiline
+                numberOfLines={4}
+                textAlignVertical="top"
+              />
+            </View>
+
             {/* Fuel Calculations Display */}
             {fuelCalculations && (
               <View style={styles.calculationsContainer}>
@@ -483,6 +691,25 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#fff',
   },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  resetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginRight: 8,
+    borderRadius: 6,
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+  },
+  resetButtonText: {
+    color: '#ef4444',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
   saveButton: {
     padding: 8,
   },
@@ -506,6 +733,9 @@ const styles = StyleSheet.create({
   halfWidth: {
     width: '48%',
   },
+  quarterWidth: {
+    width: '23%',
+  },
   label: {
     fontSize: 16,
     fontWeight: '600',
@@ -521,6 +751,10 @@ const styles = StyleSheet.create({
     color: '#fff',
     borderWidth: 1,
     borderColor: '#475569',
+  },
+  commentInput: {
+    minHeight: 80,
+    paddingTop: 12,
   },
   readOnlyInput: {
     backgroundColor: '#1e293b',
@@ -561,6 +795,14 @@ const styles = StyleSheet.create({
     borderColor: '#475569',
     width: '48%',
     marginBottom: 12,
+  },
+  soulsSection: {
+    marginVertical: 16,
+    padding: 16,
+    backgroundColor: '#0f172a',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#334155',
   },
   sectionDivider: {
     marginVertical: 24,

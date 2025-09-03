@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 ROOT_DIR = Path(__file__).parent
@@ -56,6 +56,15 @@ class FlightPlan(BaseModel):
     departure_time: str
     arrival_time: str
     crew_members: List[str]
+    adults: int = 0
+    infants: int = 0
+    total_crew: int = 0
+    total_souls: int = 0
+    check_in_time: str = ""
+    end_of_duty: str = ""
+    weather_from: str = ""
+    weather_to: str = ""
+    comments: str = ""
     zfw: str = ""
     burn_out_fuel: str = ""
     distance_air_grnd: str = ""
@@ -76,6 +85,15 @@ class FlightPlanCreate(BaseModel):
     departureTime: str
     arrivalTime: str
     crewMembers: List[str]
+    adults: int = 0
+    infants: int = 0
+    totalCrew: int = 0
+    totalSouls: int = 0
+    checkInTime: str = ""
+    endOfDuty: str = ""
+    weatherFrom: str = ""
+    weatherTo: str = ""
+    comments: str = ""
     zfw: str = ""
     burnOutFuel: str = ""
     distanceAirGrnd: str = ""
@@ -168,6 +186,36 @@ aircraft_data = [
         "basic_index": 47.48,
     },
 ]
+
+def calculate_end_of_duty(check_in_time: str, flight_time: str) -> str:
+    """Calculate end of duty time by adding check-in time and flight time"""
+    if not check_in_time or not flight_time:
+        return ""
+    
+    try:
+        # Parse check-in time (HH:MM)
+        check_in_parts = check_in_time.split(':')
+        check_in_hours = int(check_in_parts[0])
+        check_in_minutes = int(check_in_parts[1])
+        
+        # Parse flight time (HH:MM)
+        flight_parts = flight_time.split(':')
+        flight_hours = int(flight_parts[0])
+        flight_minutes = int(flight_parts[1])
+        
+        # Create datetime objects for calculation
+        today = datetime.now().date()
+        check_in_datetime = datetime.combine(today, datetime.min.time().replace(hour=check_in_hours, minute=check_in_minutes))
+        
+        # Add flight time
+        flight_duration = timedelta(hours=flight_hours, minutes=flight_minutes)
+        end_of_duty_datetime = check_in_datetime + flight_duration
+        
+        # Return in HH:MM format
+        return end_of_duty_datetime.strftime('%H:%M')
+        
+    except (ValueError, IndexError):
+        return ""
 
 def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> dict:
     """Calculate fuel planning based on the provided formulas"""
@@ -277,6 +325,9 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
     # Calculate fuel planning
     fuel_calculations = calculate_fuel_planning(aircraft, flight_plan_data)
     
+    # Calculate end of duty
+    end_of_duty = calculate_end_of_duty(flight_plan_data.checkInTime, flight_plan_data.flightTime)
+    
     # Create flight plan object
     flight_plan = FlightPlan(
         aircraft_id=flight_plan_data.aircraftId,
@@ -287,6 +338,15 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
         departure_time=flight_plan_data.departureTime,
         arrival_time=flight_plan_data.arrivalTime,
         crew_members=flight_plan_data.crewMembers,
+        adults=flight_plan_data.adults,
+        infants=flight_plan_data.infants,
+        total_crew=flight_plan_data.totalCrew,
+        total_souls=flight_plan_data.totalSouls,
+        check_in_time=flight_plan_data.checkInTime,
+        end_of_duty=end_of_duty,
+        weather_from=flight_plan_data.weatherFrom,
+        weather_to=flight_plan_data.weatherTo,
+        comments=flight_plan_data.comments,
         zfw=flight_plan_data.zfw,
         burn_out_fuel=flight_plan_data.burnOutFuel,
         distance_air_grnd=flight_plan_data.distanceAirGrnd,
@@ -306,8 +366,8 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
 
 @api_router.get("/flight-plans", response_model=List[FlightPlan])
 async def get_flight_plans():
-    """Get all flight plans"""
-    flight_plans = await db.flight_plans.find().to_list(1000)
+    """Get all flight plans sorted by creation date (newest first)"""
+    flight_plans = await db.flight_plans.find().sort("created_at", -1).to_list(1000)
     return [FlightPlan(**fp) for fp in flight_plans]
 
 @api_router.get("/flight-plans/{flight_plan_id}", response_model=FlightPlan)
@@ -336,7 +396,15 @@ async def calculate_fuel(flight_plan_data: FlightPlanCreate):
     
     # Calculate and return fuel planning
     fuel_calculations = calculate_fuel_planning(aircraft, flight_plan_data)
-    return {"calculations": fuel_calculations, "aircraft": aircraft}
+    
+    # Calculate end of duty
+    end_of_duty = calculate_end_of_duty(flight_plan_data.checkInTime, flight_plan_data.flightTime)
+    
+    return {
+        "calculations": fuel_calculations, 
+        "aircraft": aircraft,
+        "end_of_duty": end_of_duty
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
