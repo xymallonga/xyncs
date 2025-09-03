@@ -179,8 +179,8 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
     # Create flight plan object
     flight_plan = FlightPlan(
         aircraft_id=flight_plan_data.aircraftId,
-        from_airport=flight_plan_data.from,
-        to_airport=flight_plan_data.to,
+        from_airport=flight_plan_data.from_airport,
+        to_airport=flight_plan_data.to_airport,
         date=flight_plan_data.date,
         flight_plan_number=flight_plan_data.flightPlanNumber,
         departure_time=flight_plan_data.departureTime,
