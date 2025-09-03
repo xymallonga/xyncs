@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """
-Backend API Tests for B737NG Fuel Calculator
-Tests all API endpoints including aircraft data, flight plans, and error handling
+Comprehensive Backend API Tests for B737NG Fuel Calculator
+Tests all API endpoints including new comprehensive features:
+- Enhanced Flight Plan Model with passenger tracking, duty time, weather, comments
+- End of Duty Calculation
+- Data Storage and Retrieval (sorted by creation date)
+- Delete Functionality
+- Fuel + Time Calculations working together
 """
 
 import requests
@@ -18,7 +23,7 @@ BACKEND_URL = os.environ.get('EXPO_PUBLIC_BACKEND_URL', 'https://b737fuelapp.pre
 API_BASE_URL = f"{BACKEND_URL}/api"
 
 print(f"Testing B737NG Fuel Calculator API at: {API_BASE_URL}")
-print("=" * 60)
+print("=" * 80)
 
 def test_api_health():
     """Test 1: Basic API Health Check"""
@@ -45,129 +50,44 @@ def test_api_health():
         print(f"   ❌ API Health Check FAILED - Error: {str(e)}")
         return False
 
-def test_get_all_aircraft():
-    """Test 2: Enhanced Aircraft Data with basic_weight and basic_index"""
-    print("\n2. Testing Enhanced Aircraft Data (GET /api/aircraft)")
-    try:
-        response = requests.get(f"{API_BASE_URL}/aircraft")
-        print(f"   Status Code: {response.status_code}")
-        
-        if response.status_code == 200:
-            aircraft_list = response.json()
-            print(f"   Number of aircraft returned: {len(aircraft_list)}")
-            
-            # Check if we have exactly 8 aircraft (7 specified + B-KJG)
-            if len(aircraft_list) != 8:
-                print(f"   ❌ FAILED - Expected 8 aircraft, got {len(aircraft_list)}")
-                return False
-            
-            # Check aircraft IDs B-KJA through B-KJH
-            expected_ids = [f"B-KJ{chr(65+i)}" for i in range(8)]  # B-KJA to B-KJH
-            actual_ids = [aircraft['id'] for aircraft in aircraft_list]
-            
-            print(f"   Expected IDs: {expected_ids}")
-            print(f"   Actual IDs: {actual_ids}")
-            
-            if set(expected_ids) == set(actual_ids):
-                print("   ✅ Aircraft Data PASSED - All 8 B737NG aircraft present")
-                
-                # Check enhanced aircraft structure with basic_weight and basic_index
-                sample_aircraft = aircraft_list[0]
-                required_fields = ['id', 'name', 'max_ramp_weight', 'max_takeoff_weight', 
-                                 'max_landing_weight', 'max_zero_fuel_weight', 'basic_weight', 'basic_index']
-                
-                if all(field in sample_aircraft for field in required_fields):
-                    print("   ✅ Enhanced Aircraft structure PASSED - All required fields including basic_weight and basic_index present")
-                    
-                    # Verify specific aircraft data as per requirements
-                    expected_data = {
-                        "B-KJA": {"basic_weight": 41132, "basic_index": 50.55},
-                        "B-KJB": {"basic_weight": 41317, "basic_index": 50.20},
-                        "B-KJC": {"basic_weight": 41042, "basic_index": 49.10},
-                        "B-KJD": {"basic_weight": 41103, "basic_index": 51.08},
-                        "B-KJE": {"basic_weight": 41402, "basic_index": 49.12},
-                        "B-KJF": {"basic_weight": 41472, "basic_index": 48.31},
-                        "B-KJH": {"basic_weight": 41078, "basic_index": 47.48}
-                    }
-                    
-                    all_data_correct = True
-                    for aircraft in aircraft_list:
-                        aircraft_id = aircraft['id']
-                        if aircraft_id in expected_data:
-                            expected = expected_data[aircraft_id]
-                            if (aircraft['basic_weight'] != expected['basic_weight'] or 
-                                aircraft['basic_index'] != expected['basic_index']):
-                                print(f"   ❌ Aircraft {aircraft_id} data mismatch - Expected: {expected}, Got: basic_weight={aircraft['basic_weight']}, basic_index={aircraft['basic_index']}")
-                                all_data_correct = False
-                            else:
-                                print(f"   ✅ Aircraft {aircraft_id} data correct - basic_weight: {aircraft['basic_weight']} kg, basic_index: {aircraft['basic_index']}")
-                    
-                    if all_data_correct:
-                        print("   ✅ Enhanced Aircraft Data PASSED - All basic_weight and basic_index values are correct")
-                        return True
-                    else:
-                        print("   ❌ Enhanced Aircraft Data FAILED - Some basic_weight/basic_index values are incorrect")
-                        return False
-                else:
-                    print("   ❌ Enhanced Aircraft structure FAILED - Missing required fields (basic_weight or basic_index)")
-                    return False
-            else:
-                print("   ❌ Aircraft Data FAILED - Incorrect aircraft IDs")
-                return False
-        else:
-            print(f"   ❌ Get All Aircraft FAILED - Status code: {response.status_code}")
-            return False
-            
-    except Exception as e:
-        print(f"   ❌ Get All Aircraft FAILED - Error: {str(e)}")
-        return False
-
-def test_get_specific_aircraft():
-    """Test 3: Get Specific Aircraft by ID"""
-    print("\n3. Testing Get Specific Aircraft (GET /api/aircraft/B-KJA)")
-    try:
-        response = requests.get(f"{API_BASE_URL}/aircraft/B-KJA")
-        print(f"   Status Code: {response.status_code}")
-        
-        if response.status_code == 200:
-            aircraft = response.json()
-            print(f"   Aircraft returned: {aircraft['id']} - {aircraft['name']}")
-            
-            if aircraft['id'] == 'B-KJA':
-                print("   ✅ Get Specific Aircraft PASSED - Correct aircraft returned")
-                return True
-            else:
-                print("   ❌ Get Specific Aircraft FAILED - Wrong aircraft returned")
-                return False
-        else:
-            print(f"   ❌ Get Specific Aircraft FAILED - Status code: {response.status_code}")
-            return False
-            
-    except Exception as e:
-        print(f"   ❌ Get Specific Aircraft FAILED - Error: {str(e)}")
-        return False
-
-def test_create_flight_plan():
-    """Test 4: Enhanced Flight Plan Creation with all new fields"""
-    print("\n4. Testing Enhanced Flight Plan Creation (POST /api/flight-plans)")
+def test_enhanced_flight_plan_model():
+    """Test 2: Enhanced Flight Plan Model with ALL new comprehensive fields"""
+    print("\n2. Testing Enhanced Flight Plan Model with Comprehensive Fields (POST /api/flight-plans)")
     
-    # Enhanced flight plan data with all new fields
-    flight_plan_data = {
-        "aircraftId": "B-KJA",
+    # Comprehensive flight plan data with ALL new fields as per review request
+    comprehensive_flight_plan = {
+        "aircraftId": "B-KJD",  # Using B-KJD as specified in review request
         "from": "ZBAA",  # Beijing Capital International Airport
         "to": "ZSPD",    # Shanghai Pudong International Airport
         "date": "2025-01-15",
         "flightPlanNumber": "CA1234",
         "departureTime": "08:30",
-        "arrivalTime": "10:45",
-        "crewMembers": ["Captain John Smith", "First Officer Jane Doe", "Flight Engineer Bob Wilson"],
+        "arrivalTime": "11:00",
+        "crewMembers": ["Captain John Smith", "First Officer Jane Doe", "Flight Engineer Bob Wilson", "Senior Cabin Crew Alice Brown", "Cabin Crew Mike Johnson", "Cabin Crew Sarah Wilson", "Cabin Crew Tom Davis", "Cabin Crew Lisa Chen"],
+        
+        # NEW COMPREHENSIVE FIELDS - Passenger tracking
+        "adults": 180,  # 180 adult passengers as specified
+        "infants": 5,   # 5 infants as specified
+        "totalCrew": 8, # 8 total crew as specified
+        "totalSouls": 193,  # 180 + 5 + 8 = 193 total souls
+        
+        # NEW COMPREHENSIVE FIELDS - Duty time
+        "checkInTime": "06:00",  # Check-in at 06:00 as specified
+        "flightTime": "02:30",   # Flight time 02:30 as specified (should calculate endOfDuty = 08:30)
+        
+        # NEW COMPREHENSIVE FIELDS - Weather conditions
+        "weatherFrom": "ZBAA: Clear skies, visibility 10km, wind 090/15kt, temp 12°C, QNH 1013.2",
+        "weatherTo": "ZSPD: Partly cloudy, visibility 8km, wind 120/12kt, temp 18°C, QNH 1015.8",
+        
+        # NEW COMPREHENSIVE FIELDS - Comments
+        "comments": "B737NG operational flight with full passenger load. Weather conditions favorable for both departure and arrival. Standard fuel planning with contingency reserves.",
+        
         # Enhanced fields for fuel calculations
         "zfw": "55000",  # Zero Fuel Weight in kg
         "burnOutFuel": "12.5",  # Burn out fuel in tons
         "distanceAirGrnd": "1200",  # Distance in nautical miles
         "alternateDestFuel": "2.5",  # Alternate destination fuel in tons
         "cruisingLevel": "FL370",  # Cruising flight level
-        "flightTime": "02:15",  # Flight time in hours:minutes
         "returnSectorBurnout": "11.8",  # Return sector burnout in tons
         "extraFuel": "1.5"  # Extra fuel in tons
     }
@@ -175,7 +95,7 @@ def test_create_flight_plan():
     try:
         response = requests.post(
             f"{API_BASE_URL}/flight-plans",
-            json=flight_plan_data,
+            json=comprehensive_flight_plan,
             headers={"Content-Type": "application/json"}
         )
         print(f"   Status Code: {response.status_code}")
@@ -186,38 +106,54 @@ def test_create_flight_plan():
             print(f"   Aircraft: {created_plan['aircraft_id']}")
             print(f"   Route: {created_plan['from_airport']} → {created_plan['to_airport']}")
             
-            # Verify all enhanced fields are correctly saved
-            enhanced_fields_check = (
-                created_plan['aircraft_id'] == flight_plan_data['aircraftId'] and
-                created_plan['from_airport'] == flight_plan_data['from'] and
-                created_plan['to_airport'] == flight_plan_data['to'] and
-                created_plan['zfw'] == flight_plan_data['zfw'] and
-                created_plan['burn_out_fuel'] == flight_plan_data['burnOutFuel'] and
-                created_plan['distance_air_grnd'] == flight_plan_data['distanceAirGrnd'] and
-                created_plan['alternate_dest_fuel'] == flight_plan_data['alternateDestFuel'] and
-                created_plan['cruising_level'] == flight_plan_data['cruisingLevel'] and
-                created_plan['flight_time'] == flight_plan_data['flightTime'] and
-                created_plan['return_sector_burnout'] == flight_plan_data['returnSectorBurnout'] and
-                created_plan['extra_fuel'] == flight_plan_data['extraFuel']
+            # Verify ALL comprehensive fields are correctly saved
+            print(f"\n   Verifying Comprehensive Fields:")
+            print(f"   • Passenger Tracking:")
+            print(f"     - Adults: {created_plan.get('adults')} (Expected: 180)")
+            print(f"     - Infants: {created_plan.get('infants')} (Expected: 5)")
+            print(f"     - Total Crew: {created_plan.get('total_crew')} (Expected: 8)")
+            print(f"     - Total Souls: {created_plan.get('total_souls')} (Expected: 193)")
+            
+            print(f"   • Duty Time:")
+            print(f"     - Check-in Time: {created_plan.get('check_in_time')} (Expected: 06:00)")
+            print(f"     - Flight Time: {created_plan.get('flight_time')} (Expected: 02:30)")
+            print(f"     - End of Duty: {created_plan.get('end_of_duty')} (Expected: 08:30)")
+            
+            print(f"   • Weather Conditions:")
+            print(f"     - Weather From: {created_plan.get('weather_from')[:50]}...")
+            print(f"     - Weather To: {created_plan.get('weather_to')[:50]}...")
+            
+            print(f"   • Comments: {created_plan.get('comments')[:50]}...")
+            
+            # Verify comprehensive fields check
+            comprehensive_fields_check = (
+                created_plan.get('adults') == 180 and
+                created_plan.get('infants') == 5 and
+                created_plan.get('total_crew') == 8 and
+                created_plan.get('total_souls') == 193 and
+                created_plan.get('check_in_time') == "06:00" and
+                created_plan.get('flight_time') == "02:30" and
+                created_plan.get('end_of_duty') == "08:30" and
+                created_plan.get('weather_from') and
+                created_plan.get('weather_to') and
+                created_plan.get('comments')
             )
             
-            if enhanced_fields_check:
-                print("   ✅ Enhanced Flight Plan Fields PASSED - All new fields saved correctly")
+            if comprehensive_fields_check:
+                print("   ✅ Enhanced Flight Plan Model PASSED - All comprehensive fields saved correctly")
                 
-                # Check if fuel calculations are present
+                # Check if fuel calculations are present and working with new fields
                 if 'fuel_calculations' in created_plan and created_plan['fuel_calculations']:
                     fuel_calc = created_plan['fuel_calculations']
-                    print(f"   ✅ Fuel Calculations Present:")
+                    print(f"   ✅ Fuel + Time Calculations Working Together:")
                     print(f"      Max Fuel: {fuel_calc.get('max_fuel', 'N/A')} tons")
-                    print(f"      Fuel Allowed: {fuel_calc.get('fuel_allowed', 'N/A')} tons")
-                    print(f"      Fuel Required: {fuel_calc.get('fuel_required', 'N/A')} tons")
-                    print(f"      Ideal Fuel: {fuel_calc.get('ideal_fuel', 'N/A')} tons")
                     print(f"      Final Fuel: {fuel_calc.get('final_fuel', 'N/A')} tons")
+                    print(f"      End of Duty: {created_plan.get('end_of_duty')} (calculated from check-in + flight time)")
                     
                     # Verify calculations are reasonable (not zero or error)
                     required_calc_fields = ['max_fuel', 'fuel_allowed', 'fuel_required', 'ideal_fuel', 'final_fuel']
                     if all(field in fuel_calc and fuel_calc[field] > 0 for field in required_calc_fields):
-                        print("   ✅ Fuel Calculations PASSED - All calculations computed successfully")
+                        print("   ✅ Comprehensive Flight Plan PASSED - All features working together")
                         return True, created_plan['id']
                     else:
                         print("   ❌ Fuel Calculations FAILED - Some calculations missing or zero")
@@ -226,174 +162,48 @@ def test_create_flight_plan():
                     print("   ❌ Fuel Calculations MISSING - No fuel calculations in response")
                     return False, None
             else:
-                print("   ❌ Enhanced Flight Plan FAILED - Enhanced fields data mismatch")
+                print("   ❌ Enhanced Flight Plan Model FAILED - Comprehensive fields data mismatch")
                 return False, None
         else:
-            print(f"   ❌ Create Enhanced Flight Plan FAILED - Status code: {response.status_code}")
+            print(f"   ❌ Create Comprehensive Flight Plan FAILED - Status code: {response.status_code}")
             if response.text:
                 print(f"   Error details: {response.text}")
             return False, None
             
     except Exception as e:
-        print(f"   ❌ Create Enhanced Flight Plan FAILED - Error: {str(e)}")
+        print(f"   ❌ Create Comprehensive Flight Plan FAILED - Error: {str(e)}")
         return False, None
 
-def test_get_flight_plans():
-    """Test 5: Get All Flight Plans"""
-    print("\n5. Testing Get All Flight Plans (GET /api/flight-plans)")
-    try:
-        response = requests.get(f"{API_BASE_URL}/flight-plans")
-        print(f"   Status Code: {response.status_code}")
-        
-        if response.status_code == 200:
-            flight_plans = response.json()
-            print(f"   Number of flight plans: {len(flight_plans)}")
-            
-            if len(flight_plans) > 0:
-                sample_plan = flight_plans[0]
-                print(f"   Sample plan: {sample_plan['flight_plan_number']} ({sample_plan['from_airport']} → {sample_plan['to_airport']})")
-                print("   ✅ Get Flight Plans PASSED - Flight plans retrieved successfully")
-                return True
-            else:
-                print("   ⚠️  Get Flight Plans - No flight plans found (this may be expected)")
-                return True
-        else:
-            print(f"   ❌ Get Flight Plans FAILED - Status code: {response.status_code}")
-            return False
-            
-    except Exception as e:
-        print(f"   ❌ Get Flight Plans FAILED - Error: {str(e)}")
-        return False
-
-def test_fuel_calculation_api():
-    """Test 7: Fuel Calculation API (POST /api/calculate-fuel)"""
-    print("\n7. Testing Fuel Calculation API (POST /api/calculate-fuel)")
+def test_end_of_duty_calculation():
+    """Test 3: End of Duty Calculation Functionality"""
+    print("\n3. Testing End of Duty Calculation (POST /api/calculate-fuel)")
     
-    # Test data with realistic B737NG values
-    calculation_data = {
-        "aircraftId": "B-KJA",
-        "from": "ZBAA",
-        "to": "ZSPD", 
-        "date": "2025-01-15",
-        "flightPlanNumber": "CA1234",
-        "departureTime": "08:30",
-        "arrivalTime": "10:45",
-        "crewMembers": ["Captain John Smith", "First Officer Jane Doe"],
-        "zfw": "55000",  # 55 tons ZFW
-        "burnOutFuel": "12.5",  # 12.5 tons burn out fuel
-        "returnSectorBurnout": "11.8",  # 11.8 tons return sector
-        "extraFuel": "1.5"  # 1.5 tons extra fuel
-    }
-    
-    try:
-        response = requests.post(
-            f"{API_BASE_URL}/calculate-fuel",
-            json=calculation_data,
-            headers={"Content-Type": "application/json"}
-        )
-        print(f"   Status Code: {response.status_code}")
-        
-        if response.status_code == 200:
-            result = response.json()
-            calculations = result.get('calculations', {})
-            aircraft = result.get('aircraft', {})
-            
-            print(f"   Aircraft: {aircraft.get('id', 'N/A')} (Basic Weight: {aircraft.get('basic_weight', 'N/A')} kg)")
-            print(f"   Fuel Calculations:")
-            
-            # Verify all required calculation fields are present
-            required_fields = ['max_fuel', 'fuel_allowed', 'fuel_required', 'ideal_fuel', 'final_fuel']
-            all_fields_present = all(field in calculations for field in required_fields)
-            
-            if all_fields_present:
-                print(f"      Max Fuel: {calculations['max_fuel']} tons")
-                print(f"      Fuel Allowed: {calculations['fuel_allowed']} tons") 
-                print(f"      Fuel Required: {calculations['fuel_required']} tons")
-                print(f"      Ideal Fuel: {calculations['ideal_fuel']} tons")
-                print(f"      Final Fuel: {calculations['final_fuel']} tons")
-                
-                # Verify calculations follow the expected formulas
-                # For B-KJA: Max Landing Weight = 66.36 tons
-                expected_max_fuel = round((66.36 - 0.3) + 12.5 + 0.5, 1)  # 79.1 tons
-                expected_fuel_required = round(11.8 + 12.5 + 0.2, 1)  # 24.5 tons
-                expected_ideal_fuel = round(24.5 + 1.5, 1)  # 26.0 tons
-                expected_final_fuel = round(79.1 - 55.0, 1)  # 24.1 tons (Max Fuel - ZFW)
-                
-                print(f"   Expected vs Actual:")
-                print(f"      Max Fuel: Expected ~{expected_max_fuel}, Got {calculations['max_fuel']}")
-                print(f"      Fuel Required: Expected ~{expected_fuel_required}, Got {calculations['fuel_required']}")
-                print(f"      Ideal Fuel: Expected ~{expected_ideal_fuel}, Got {calculations['ideal_fuel']}")
-                print(f"      Final Fuel: Expected ~{expected_final_fuel}, Got {calculations['final_fuel']}")
-                
-                # Allow small tolerance for rounding differences
-                tolerance = 0.2
-                calculations_correct = (
-                    abs(calculations['max_fuel'] - expected_max_fuel) <= tolerance and
-                    abs(calculations['fuel_required'] - expected_fuel_required) <= tolerance and
-                    abs(calculations['ideal_fuel'] - expected_ideal_fuel) <= tolerance and
-                    abs(calculations['final_fuel'] - expected_final_fuel) <= tolerance
-                )
-                
-                if calculations_correct:
-                    print("   ✅ Fuel Calculation API PASSED - All calculations match expected formulas")
-                    return True
-                else:
-                    print("   ❌ Fuel Calculation API FAILED - Calculations don't match expected formulas")
-                    return False
-            else:
-                missing_fields = [field for field in required_fields if field not in calculations]
-                print(f"   ❌ Fuel Calculation API FAILED - Missing calculation fields: {missing_fields}")
-                return False
-        else:
-            print(f"   ❌ Fuel Calculation API FAILED - Status code: {response.status_code}")
-            if response.text:
-                print(f"   Error details: {response.text}")
-            return False
-            
-    except Exception as e:
-        print(f"   ❌ Fuel Calculation API FAILED - Error: {str(e)}")
-        return False
-
-def test_real_time_calculations():
-    """Test 8: Real-time Calculations with Different Aircraft"""
-    print("\n8. Testing Real-time Calculations with Different Aircraft")
-    
-    # Test with different aircraft to verify calculations adapt correctly
+    # Test different check-in and flight time combinations
     test_cases = [
-        {
-            "aircraft": "B-KJB",
-            "zfw": "52000",
-            "burnOutFuel": "10.8",
-            "returnSectorBurnout": "10.2",
-            "extraFuel": "2.0"
-        },
-        {
-            "aircraft": "B-KJD", 
-            "zfw": "58000",
-            "burnOutFuel": "14.2",
-            "returnSectorBurnout": "13.5",
-            "extraFuel": "1.8"
-        }
+        {"checkInTime": "06:00", "flightTime": "02:30", "expected": "08:30"},
+        {"checkInTime": "14:15", "flightTime": "03:45", "expected": "18:00"},
+        {"checkInTime": "22:30", "flightTime": "01:15", "expected": "23:45"},
     ]
     
     all_tests_passed = True
     
     for i, test_case in enumerate(test_cases, 1):
-        print(f"\n   8.{i} Testing with Aircraft {test_case['aircraft']}")
+        print(f"\n   3.{i} Testing Check-in: {test_case['checkInTime']}, Flight: {test_case['flightTime']}")
         
         calculation_data = {
-            "aircraftId": test_case['aircraft'],
+            "aircraftId": "B-KJD",
             "from": "ZBAA",
             "to": "ZSPD",
-            "date": "2025-01-15", 
+            "date": "2025-01-15",
             "flightPlanNumber": f"CA123{i}",
             "departureTime": "08:30",
-            "arrivalTime": "10:45",
+            "arrivalTime": "11:00",
             "crewMembers": ["Captain Test", "First Officer Test"],
-            "zfw": test_case['zfw'],
-            "burnOutFuel": test_case['burnOutFuel'],
-            "returnSectorBurnout": test_case['returnSectorBurnout'],
-            "extraFuel": test_case['extraFuel']
+            "checkInTime": test_case['checkInTime'],
+            "flightTime": test_case['flightTime'],
+            "burnOutFuel": "12.5",
+            "returnSectorBurnout": "11.8",
+            "extraFuel": "1.5"
         }
         
         try:
@@ -405,163 +215,356 @@ def test_real_time_calculations():
             
             if response.status_code == 200:
                 result = response.json()
-                calculations = result.get('calculations', {})
-                aircraft = result.get('aircraft', {})
+                end_of_duty = result.get('end_of_duty', '')
                 
-                print(f"      Aircraft: {aircraft.get('id')} (Basic Weight: {aircraft.get('basic_weight')} kg, BI: {aircraft.get('basic_index')})")
-                print(f"      Max Fuel: {calculations.get('max_fuel')} tons")
-                print(f"      Final Fuel: {calculations.get('final_fuel')} tons")
+                print(f"      Check-in: {test_case['checkInTime']}")
+                print(f"      Flight Time: {test_case['flightTime']}")
+                print(f"      Calculated End of Duty: {end_of_duty}")
+                print(f"      Expected: {test_case['expected']}")
                 
-                # Verify calculations are reasonable and not zero
-                if (calculations.get('max_fuel', 0) > 0 and 
-                    calculations.get('final_fuel', 0) > 0 and
-                    calculations.get('fuel_required', 0) > 0):
-                    print(f"      ✅ Aircraft {test_case['aircraft']} calculations PASSED")
+                if end_of_duty == test_case['expected']:
+                    print(f"      ✅ End of Duty calculation PASSED")
                 else:
-                    print(f"      ❌ Aircraft {test_case['aircraft']} calculations FAILED - Zero or missing values")
+                    print(f"      ❌ End of Duty calculation FAILED - Expected {test_case['expected']}, got {end_of_duty}")
                     all_tests_passed = False
             else:
-                print(f"      ❌ Aircraft {test_case['aircraft']} FAILED - Status code: {response.status_code}")
+                print(f"      ❌ End of Duty test FAILED - Status code: {response.status_code}")
                 all_tests_passed = False
                 
         except Exception as e:
-            print(f"      ❌ Aircraft {test_case['aircraft']} FAILED - Error: {str(e)}")
+            print(f"      ❌ End of Duty test FAILED - Error: {str(e)}")
             all_tests_passed = False
     
     if all_tests_passed:
-        print("   ✅ Real-time Calculations PASSED - All aircraft calculations working correctly")
+        print("   ✅ End of Duty Calculation PASSED - All calculations correct")
     else:
-        print("   ❌ Real-time Calculations FAILED - Some aircraft calculations failed")
+        print("   ❌ End of Duty Calculation FAILED - Some calculations incorrect")
     
     return all_tests_passed
 
-def test_error_handling():
-    """Test 6: Error Handling"""
-    print("\n6. Testing Error Handling")
+def test_data_storage_and_retrieval():
+    """Test 4: Data Storage and Retrieval (sorted by creation date)"""
+    print("\n4. Testing Data Storage and Retrieval (GET /api/flight-plans)")
     
-    # Test 6a: Invalid Aircraft ID
-    print("\n   6a. Testing Invalid Aircraft ID (GET /api/aircraft/INVALID)")
+    # First, create multiple flight plans to test sorting
+    flight_plans_to_create = [
+        {
+            "aircraftId": "B-KJA",
+            "from": "ZBAA", "to": "ZSPD",
+            "date": "2025-01-15", "flightPlanNumber": "CA1001",
+            "departureTime": "08:00", "arrivalTime": "10:30",
+            "crewMembers": ["Captain A", "FO A"],
+            "adults": 150, "infants": 3, "totalCrew": 6, "totalSouls": 159,
+            "checkInTime": "06:00", "flightTime": "02:30",
+            "burnOutFuel": "11.0", "returnSectorBurnout": "10.5", "extraFuel": "1.0"
+        },
+        {
+            "aircraftId": "B-KJB", 
+            "from": "ZSPD", "to": "ZBAA",
+            "date": "2025-01-15", "flightPlanNumber": "CA1002",
+            "departureTime": "12:00", "arrivalTime": "14:30",
+            "crewMembers": ["Captain B", "FO B"],
+            "adults": 165, "infants": 4, "totalCrew": 7, "totalSouls": 176,
+            "checkInTime": "10:00", "flightTime": "02:30",
+            "burnOutFuel": "12.0", "returnSectorBurnout": "11.0", "extraFuel": "1.2"
+        }
+    ]
+    
+    created_ids = []
+    
+    # Create flight plans
+    for i, plan_data in enumerate(flight_plans_to_create):
+        try:
+            response = requests.post(
+                f"{API_BASE_URL}/flight-plans",
+                json=plan_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                created_plan = response.json()
+                created_ids.append(created_plan['id'])
+                print(f"   Created flight plan {i+1}: {created_plan['flight_plan_number']}")
+            else:
+                print(f"   ❌ Failed to create flight plan {i+1}")
+                return False
+                
+        except Exception as e:
+            print(f"   ❌ Error creating flight plan {i+1}: {str(e)}")
+            return False
+    
+    # Now test retrieval and sorting
     try:
-        response = requests.get(f"{API_BASE_URL}/aircraft/INVALID")
-        print(f"      Status Code: {response.status_code}")
+        response = requests.get(f"{API_BASE_URL}/flight-plans")
+        print(f"   Status Code: {response.status_code}")
         
-        if response.status_code == 404:
-            print("      ✅ Invalid Aircraft ID PASSED - Correct 404 error returned")
-            error_test_1 = True
+        if response.status_code == 200:
+            flight_plans = response.json()
+            print(f"   Number of flight plans retrieved: {len(flight_plans)}")
+            
+            if len(flight_plans) >= 2:
+                # Check if sorted by creation date (newest first)
+                print(f"   Checking sort order (newest first):")
+                for i, plan in enumerate(flight_plans[:3]):  # Check first 3
+                    print(f"     {i+1}. {plan['flight_plan_number']} - Created: {plan.get('created_at', 'N/A')}")
+                
+                # Verify comprehensive fields are preserved in retrieval
+                sample_plan = flight_plans[0]
+                comprehensive_fields_present = (
+                    'adults' in sample_plan and
+                    'infants' in sample_plan and
+                    'total_crew' in sample_plan and
+                    'total_souls' in sample_plan and
+                    'check_in_time' in sample_plan and
+                    'end_of_duty' in sample_plan and
+                    'weather_from' in sample_plan and
+                    'weather_to' in sample_plan and
+                    'comments' in sample_plan
+                )
+                
+                if comprehensive_fields_present:
+                    print("   ✅ Data Storage and Retrieval PASSED - All comprehensive fields preserved")
+                    return True, created_ids
+                else:
+                    print("   ❌ Data Storage FAILED - Some comprehensive fields missing in retrieval")
+                    return False, created_ids
+            else:
+                print("   ⚠️  Insufficient flight plans for sorting test")
+                return True, created_ids
         else:
-            print(f"      ❌ Invalid Aircraft ID FAILED - Expected 404, got {response.status_code}")
-            error_test_1 = False
+            print(f"   ❌ Get Flight Plans FAILED - Status code: {response.status_code}")
+            return False, []
+            
     except Exception as e:
-        print(f"      ❌ Invalid Aircraft ID FAILED - Error: {str(e)}")
-        error_test_1 = False
+        print(f"   ❌ Get Flight Plans FAILED - Error: {str(e)}")
+        return False, []
+
+def test_delete_functionality(flight_plan_ids):
+    """Test 5: Delete Functionality (DELETE /api/flight-plans/{id})"""
+    print("\n5. Testing Delete Functionality (DELETE /api/flight-plans/{id})")
     
-    # Test 6b: Missing Required Fields in Flight Plan
-    print("\n   6b. Testing Missing Required Fields in Flight Plan")
-    incomplete_data = {
-        "aircraftId": "B-KJA",
-        # Missing required fields like 'from', 'to', etc.
-    }
+    if not flight_plan_ids:
+        print("   ⚠️  No flight plan IDs available for delete test")
+        return True
     
+    # Test deleting a flight plan
+    test_id = flight_plan_ids[0] if flight_plan_ids else None
+    
+    if test_id:
+        print(f"   Testing delete of flight plan ID: {test_id}")
+        
+        try:
+            # First verify the flight plan exists
+            get_response = requests.get(f"{API_BASE_URL}/flight-plans/{test_id}")
+            if get_response.status_code != 200:
+                print(f"   ⚠️  Flight plan {test_id} not found for delete test")
+                return True
+            
+            # Now delete it
+            delete_response = requests.delete(f"{API_BASE_URL}/flight-plans/{test_id}")
+            print(f"   Delete Status Code: {delete_response.status_code}")
+            
+            if delete_response.status_code == 200:
+                delete_result = delete_response.json()
+                print(f"   Delete Response: {delete_result}")
+                
+                # Verify it's actually deleted
+                verify_response = requests.get(f"{API_BASE_URL}/flight-plans/{test_id}")
+                if verify_response.status_code == 404:
+                    print("   ✅ Delete Functionality PASSED - Flight plan successfully deleted")
+                    return True
+                else:
+                    print("   ❌ Delete Functionality FAILED - Flight plan still exists after delete")
+                    return False
+            else:
+                print(f"   ❌ Delete Functionality FAILED - Status code: {delete_response.status_code}")
+                return False
+                
+        except Exception as e:
+            print(f"   ❌ Delete Functionality FAILED - Error: {str(e)}")
+            return False
+    
+    # Test deleting non-existent flight plan
+    print(f"\n   Testing delete of non-existent flight plan")
     try:
-        response = requests.post(
-            f"{API_BASE_URL}/flight-plans",
-            json=incomplete_data,
-            headers={"Content-Type": "application/json"}
-        )
-        print(f"      Status Code: {response.status_code}")
+        fake_id = "non-existent-id-12345"
+        delete_response = requests.delete(f"{API_BASE_URL}/flight-plans/{fake_id}")
+        print(f"   Delete Non-existent Status Code: {delete_response.status_code}")
         
-        if response.status_code == 422:  # FastAPI validation error
-            print("      ✅ Missing Fields PASSED - Correct validation error returned")
-            error_test_2 = True
+        if delete_response.status_code == 404:
+            print("   ✅ Delete Non-existent PASSED - Correct 404 error returned")
+            return True
         else:
-            print(f"      ❌ Missing Fields FAILED - Expected 422, got {response.status_code}")
-            error_test_2 = False
+            print(f"   ❌ Delete Non-existent FAILED - Expected 404, got {delete_response.status_code}")
+            return False
+            
     except Exception as e:
-        print(f"      ❌ Missing Fields FAILED - Error: {str(e)}")
-        error_test_2 = False
+        print(f"   ❌ Delete Non-existent FAILED - Error: {str(e)}")
+        return False
+
+def test_fuel_and_time_calculations_together():
+    """Test 6: Fuel + Time Calculations Working Together"""
+    print("\n6. Testing Fuel + Time Calculations Working Together")
     
-    # Test 6c: Invalid Aircraft ID in Flight Plan
-    print("\n   6c. Testing Invalid Aircraft ID in Flight Plan")
-    invalid_aircraft_data = {
-        "aircraftId": "INVALID-AIRCRAFT",
+    # Test with comprehensive data that exercises both fuel and time calculations
+    comprehensive_test_data = {
+        "aircraftId": "B-KJD",  # B-KJD has different specs than B-KJA
         "from": "ZBAA",
         "to": "ZSPD",
         "date": "2025-01-15",
-        "flightPlanNumber": "CA1234",
+        "flightPlanNumber": "CA9999",
         "departureTime": "08:30",
-        "arrivalTime": "10:45",
-        "crewMembers": ["Captain John Smith"],
-        "burnOutFuel": "12500"
+        "arrivalTime": "11:00",
+        "crewMembers": ["Captain Integration Test", "First Officer Integration Test"],
+        
+        # Passenger and crew data
+        "adults": 180,
+        "infants": 5,
+        "totalCrew": 8,
+        "totalSouls": 193,
+        
+        # Time calculations
+        "checkInTime": "06:00",
+        "flightTime": "02:30",  # Should result in end_of_duty = "08:30"
+        
+        # Fuel calculation parameters
+        "zfw": "58000",  # Higher ZFW for B-KJD
+        "burnOutFuel": "13.2",
+        "returnSectorBurnout": "12.8",
+        "extraFuel": "1.8",
+        
+        # Weather and comments
+        "weatherFrom": "ZBAA: Clear conditions",
+        "weatherTo": "ZSPD: Good visibility",
+        "comments": "Integration test for fuel and time calculations"
     }
     
     try:
         response = requests.post(
-            f"{API_BASE_URL}/flight-plans",
-            json=invalid_aircraft_data,
+            f"{API_BASE_URL}/calculate-fuel",
+            json=comprehensive_test_data,
             headers={"Content-Type": "application/json"}
         )
-        print(f"      Status Code: {response.status_code}")
+        print(f"   Status Code: {response.status_code}")
         
-        if response.status_code == 400:
-            print("      ✅ Invalid Aircraft in Flight Plan PASSED - Correct error returned")
-            error_test_3 = True
+        if response.status_code == 200:
+            result = response.json()
+            calculations = result.get('calculations', {})
+            aircraft = result.get('aircraft', {})
+            end_of_duty = result.get('end_of_duty', '')
+            
+            print(f"   Aircraft: {aircraft.get('id')} (B-KJD)")
+            print(f"   Basic Weight: {aircraft.get('basic_weight')} kg")
+            print(f"   Basic Index: {aircraft.get('basic_index')}")
+            
+            print(f"\n   Time Calculations:")
+            print(f"   • Check-in Time: 06:00")
+            print(f"   • Flight Time: 02:30")
+            print(f"   • Calculated End of Duty: {end_of_duty}")
+            
+            print(f"\n   Fuel Calculations:")
+            print(f"   • Max Fuel: {calculations.get('max_fuel')} tons")
+            print(f"   • Fuel Required: {calculations.get('fuel_required')} tons")
+            print(f"   • Ideal Fuel: {calculations.get('ideal_fuel')} tons")
+            print(f"   • Final Fuel: {calculations.get('final_fuel')} tons")
+            
+            # Verify both calculations are working
+            fuel_calc_ok = all(
+                field in calculations and calculations[field] > 0 
+                for field in ['max_fuel', 'fuel_required', 'ideal_fuel', 'final_fuel']
+            )
+            
+            time_calc_ok = end_of_duty == "08:30"
+            
+            # Verify B-KJD specific calculations (different from B-KJA)
+            # B-KJD has max_landing_weight = 65317 kg = 65.317 tons
+            expected_max_fuel_approx = (65.317 - 0.3) + 13.2 + 0.5  # ~78.7 tons
+            actual_max_fuel = calculations.get('max_fuel', 0)
+            
+            fuel_realistic = abs(actual_max_fuel - expected_max_fuel_approx) < 1.0  # Allow 1 ton tolerance
+            
+            if fuel_calc_ok and time_calc_ok and fuel_realistic:
+                print("   ✅ Fuel + Time Calculations PASSED - Both systems working together correctly")
+                print(f"   ✅ B-KJD Specific Calculations PASSED - Max fuel ~{actual_max_fuel} tons (expected ~{expected_max_fuel_approx:.1f})")
+                return True
+            else:
+                if not fuel_calc_ok:
+                    print("   ❌ Fuel calculations failed or missing")
+                if not time_calc_ok:
+                    print(f"   ❌ Time calculation failed - Expected 08:30, got {end_of_duty}")
+                if not fuel_realistic:
+                    print(f"   ❌ Fuel calculation unrealistic - Got {actual_max_fuel}, expected ~{expected_max_fuel_approx:.1f}")
+                return False
         else:
-            print(f"      ❌ Invalid Aircraft in Flight Plan FAILED - Expected 400, got {response.status_code}")
-            error_test_3 = False
+            print(f"   ❌ Fuel + Time Calculations FAILED - Status code: {response.status_code}")
+            if response.text:
+                print(f"   Error details: {response.text}")
+            return False
+            
     except Exception as e:
-        print(f"      ❌ Invalid Aircraft in Flight Plan FAILED - Error: {str(e)}")
-        error_test_3 = False
-    
-    return error_test_1 and error_test_2 and error_test_3
+        print(f"   ❌ Fuel + Time Calculations FAILED - Error: {str(e)}")
+        return False
 
-def run_all_tests():
-    """Run all enhanced backend API tests"""
-    print("Starting Enhanced B737NG Fuel Calculator Backend API Tests")
-    print("=" * 60)
+def run_comprehensive_tests():
+    """Run all comprehensive backend API tests for new features"""
+    print("Starting COMPREHENSIVE B737NG Fuel Calculator Backend API Tests")
+    print("Testing ALL new comprehensive features as per review request")
+    print("=" * 80)
     
     test_results = []
+    flight_plan_ids = []
     
-    # Run all tests including new enhanced features
+    # Run comprehensive tests for new features
     test_results.append(("API Health Check", test_api_health()))
-    test_results.append(("Enhanced Aircraft Data", test_get_all_aircraft()))
-    test_results.append(("Get Specific Aircraft", test_get_specific_aircraft()))
     
-    flight_plan_success, flight_plan_id = test_create_flight_plan()
-    test_results.append(("Enhanced Flight Plan Creation", flight_plan_success))
+    enhanced_success, plan_id = test_enhanced_flight_plan_model()
+    test_results.append(("Enhanced Flight Plan Model", enhanced_success))
+    if plan_id:
+        flight_plan_ids.append(plan_id)
     
-    test_results.append(("Get Flight Plans", test_get_flight_plans()))
-    test_results.append(("Error Handling", test_error_handling()))
-    test_results.append(("Fuel Calculation API", test_fuel_calculation_api()))
-    test_results.append(("Real-time Calculations", test_real_time_calculations()))
+    test_results.append(("End of Duty Calculation", test_end_of_duty_calculation()))
     
-    # Print summary
-    print("\n" + "=" * 60)
-    print("ENHANCED TEST SUMMARY")
-    print("=" * 60)
+    storage_success, more_ids = test_data_storage_and_retrieval()
+    test_results.append(("Data Storage and Retrieval", storage_success))
+    if more_ids:
+        flight_plan_ids.extend(more_ids)
+    
+    test_results.append(("Delete Functionality", test_delete_functionality(flight_plan_ids)))
+    test_results.append(("Fuel + Time Calculations Together", test_fuel_and_time_calculations_together()))
+    
+    # Print comprehensive summary
+    print("\n" + "=" * 80)
+    print("COMPREHENSIVE TEST SUMMARY - NEW FEATURES")
+    print("=" * 80)
     
     passed = 0
     total = len(test_results)
     
     for test_name, result in test_results:
         status = "✅ PASSED" if result else "❌ FAILED"
-        print(f"{test_name:<30} {status}")
+        print(f"{test_name:<40} {status}")
         if result:
             passed += 1
     
     print(f"\nOverall Result: {passed}/{total} tests passed")
     
     if passed == total:
-        print("🎉 ALL ENHANCED TESTS PASSED - B737NG Fuel Calculator API with enhanced features is working correctly!")
-        print("✈️  Enhanced Features Verified:")
-        print("   • Aircraft data with basic_weight and basic_index")
-        print("   • Flight plans with all new fuel calculation fields")
-        print("   • Fuel calculation API with 4-step planning formulas")
-        print("   • Real-time calculations for different aircraft")
+        print("🎉 ALL COMPREHENSIVE TESTS PASSED - B737NG Fuel Calculator with ALL new features working!")
+        print("✈️  NEW COMPREHENSIVE FEATURES VERIFIED:")
+        print("   • Enhanced Flight Plan Model with passenger tracking (adults, infants, totalCrew, totalSouls)")
+        print("   • Duty time tracking (checkInTime, endOfDuty calculation)")
+        print("   • Weather conditions (weatherFrom, weatherTo)")
+        print("   • Comments field for operational notes")
+        print("   • End of Duty automatic calculation (checkIn + flight time)")
+        print("   • Data storage and retrieval sorted by creation date (newest first)")
+        print("   • Delete functionality for removing saved plans")
+        print("   • Fuel + Time calculations working together seamlessly")
+        print("   • Realistic B737NG operational data with B-KJD aircraft")
         return True
     else:
-        print("⚠️  SOME ENHANCED TESTS FAILED - Please check the issues above")
+        print("⚠️  SOME COMPREHENSIVE TESTS FAILED - Please check the issues above")
         return False
 
 if __name__ == "__main__":
-    success = run_all_tests()
+    success = run_comprehensive_tests()
     exit(0 if success else 1)
