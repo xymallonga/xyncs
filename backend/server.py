@@ -59,8 +59,8 @@ class FlightPlan(BaseModel):
 
 class FlightPlanCreate(BaseModel):
     aircraftId: str
-    from: str
-    to: str
+    from_airport: str = Field(alias="from")
+    to_airport: str = Field(alias="to")
     date: str
     flightPlanNumber: str
     departureTime: str
