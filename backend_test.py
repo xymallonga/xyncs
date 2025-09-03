@@ -515,26 +515,28 @@ def test_error_handling():
     return error_test_1 and error_test_2 and error_test_3
 
 def run_all_tests():
-    """Run all backend API tests"""
-    print("Starting B737NG Fuel Calculator Backend API Tests")
+    """Run all enhanced backend API tests"""
+    print("Starting Enhanced B737NG Fuel Calculator Backend API Tests")
     print("=" * 60)
     
     test_results = []
     
-    # Run all tests
+    # Run all tests including new enhanced features
     test_results.append(("API Health Check", test_api_health()))
-    test_results.append(("Get All Aircraft", test_get_all_aircraft()))
+    test_results.append(("Enhanced Aircraft Data", test_get_all_aircraft()))
     test_results.append(("Get Specific Aircraft", test_get_specific_aircraft()))
     
     flight_plan_success, flight_plan_id = test_create_flight_plan()
-    test_results.append(("Create Flight Plan", flight_plan_success))
+    test_results.append(("Enhanced Flight Plan Creation", flight_plan_success))
     
     test_results.append(("Get Flight Plans", test_get_flight_plans()))
     test_results.append(("Error Handling", test_error_handling()))
+    test_results.append(("Fuel Calculation API", test_fuel_calculation_api()))
+    test_results.append(("Real-time Calculations", test_real_time_calculations()))
     
     # Print summary
     print("\n" + "=" * 60)
-    print("TEST SUMMARY")
+    print("ENHANCED TEST SUMMARY")
     print("=" * 60)
     
     passed = 0
@@ -542,17 +544,22 @@ def run_all_tests():
     
     for test_name, result in test_results:
         status = "✅ PASSED" if result else "❌ FAILED"
-        print(f"{test_name:<25} {status}")
+        print(f"{test_name:<30} {status}")
         if result:
             passed += 1
     
     print(f"\nOverall Result: {passed}/{total} tests passed")
     
     if passed == total:
-        print("🎉 ALL TESTS PASSED - B737NG Fuel Calculator API is working correctly!")
+        print("🎉 ALL ENHANCED TESTS PASSED - B737NG Fuel Calculator API with enhanced features is working correctly!")
+        print("✈️  Enhanced Features Verified:")
+        print("   • Aircraft data with basic_weight and basic_index")
+        print("   • Flight plans with all new fuel calculation fields")
+        print("   • Fuel calculation API with 4-step planning formulas")
+        print("   • Real-time calculations for different aircraft")
         return True
     else:
-        print("⚠️  SOME TESTS FAILED - Please check the issues above")
+        print("⚠️  SOME ENHANCED TESTS FAILED - Please check the issues above")
         return False
 
 if __name__ == "__main__":
