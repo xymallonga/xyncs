@@ -19,6 +19,8 @@ interface AircraftData {
   maxTakeoffWeight: number;
   maxLandingWeight: number;
   maxZeroFuelWeight: number;
+  basicWeight: number;
+  basicIndex: number;
 }
 
 const aircraftData: AircraftData[] = [
@@ -29,6 +31,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 78999,
     maxLandingWeight: 66360,
     maxZeroFuelWeight: 62731,
+    basicWeight: 41132,
+    basicIndex: 50.55,
   },
   {
     id: 'B-KJB',
@@ -37,6 +41,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 78999,
     maxLandingWeight: 66360,
     maxZeroFuelWeight: 62731,
+    basicWeight: 41317,
+    basicIndex: 50.20,
   },
   {
     id: 'B-KJC',
@@ -45,6 +51,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 78999,
     maxLandingWeight: 66360,
     maxZeroFuelWeight: 62731,
+    basicWeight: 41042,
+    basicIndex: 49.10,
   },
   {
     id: 'B-KJD',
@@ -53,6 +61,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 78244,
     maxLandingWeight: 65317,
     maxZeroFuelWeight: 61688,
+    basicWeight: 41103,
+    basicIndex: 51.08,
   },
   {
     id: 'B-KJE',
@@ -61,6 +71,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 75069,
     maxLandingWeight: 65770,
     maxZeroFuelWeight: 61688,
+    basicWeight: 41402,
+    basicIndex: 49.12,
   },
   {
     id: 'B-KJF',
@@ -69,6 +81,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 75069,
     maxLandingWeight: 65770,
     maxZeroFuelWeight: 61688,
+    basicWeight: 41472,
+    basicIndex: 48.31,
   },
   {
     id: 'B-KJG',
@@ -77,6 +91,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 75069,
     maxLandingWeight: 65770,
     maxZeroFuelWeight: 61688,
+    basicWeight: 41472,
+    basicIndex: 48.31,
   },
   {
     id: 'B-KJH',
@@ -85,6 +101,8 @@ const aircraftData: AircraftData[] = [
     maxTakeoffWeight: 75069,
     maxLandingWeight: 65770,
     maxZeroFuelWeight: 61688,
+    basicWeight: 41078,
+    basicIndex: 47.48,
   },
 ];
 
@@ -153,6 +171,15 @@ export default function AircraftSelection() {
               </View>
               
               <View style={styles.specsContainer}>
+                <View style={styles.specRow}>
+                  <Text style={styles.specLabel}>Basic Weight:</Text>
+                  <Text style={styles.specValue}>{aircraft.basicWeight.toLocaleString()} kg</Text>
+                </View>
+                <View style={styles.specRow}>
+                  <Text style={styles.specLabel}>Basic Index:</Text>
+                  <Text style={styles.specValue}>{aircraft.basicIndex}</Text>
+                </View>
+                <View style={styles.divider} />
                 <View style={styles.specRow}>
                   <Text style={styles.specLabel}>Max Ramp:</Text>
                   <Text style={styles.specValue}>{aircraft.maxRampWeight.toLocaleString()} kg</Text>
@@ -275,6 +302,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#e2e8f0',
     fontWeight: '500',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#475569',
+    marginVertical: 8,
   },
   selectedIndicator: {
     position: 'absolute',

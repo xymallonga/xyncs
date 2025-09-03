@@ -43,6 +43,8 @@ class Aircraft(BaseModel):
     max_takeoff_weight: int
     max_landing_weight: int
     max_zero_fuel_weight: int
+    basic_weight: int
+    basic_index: float
 
 class FlightPlan(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -54,7 +56,15 @@ class FlightPlan(BaseModel):
     departure_time: str
     arrival_time: str
     crew_members: List[str]
-    burn_out_fuel: str
+    zfw: str = ""
+    burn_out_fuel: str = ""
+    distance_air_grnd: str = ""
+    alternate_dest_fuel: str = ""
+    cruising_level: str = ""
+    flight_time: str = ""
+    return_sector_burnout: str = ""
+    extra_fuel: str = ""
+    fuel_calculations: dict = {}
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class FlightPlanCreate(BaseModel):
@@ -66,9 +76,16 @@ class FlightPlanCreate(BaseModel):
     departureTime: str
     arrivalTime: str
     crewMembers: List[str]
-    burnOutFuel: str
+    zfw: str = ""
+    burnOutFuel: str = ""
+    distanceAirGrnd: str = ""
+    alternateDestFuel: str = ""
+    cruisingLevel: str = ""
+    flightTime: str = ""
+    returnSectorBurnout: str = ""
+    extraFuel: str = ""
 
-# Aircraft data from the document
+# Aircraft data from the document with basic weight and index
 aircraft_data = [
     {
         "id": "B-KJA",
@@ -77,6 +94,8 @@ aircraft_data = [
         "max_takeoff_weight": 78999,
         "max_landing_weight": 66360,
         "max_zero_fuel_weight": 62731,
+        "basic_weight": 41132,
+        "basic_index": 50.55,
     },
     {
         "id": "B-KJB",
@@ -85,6 +104,8 @@ aircraft_data = [
         "max_takeoff_weight": 78999,
         "max_landing_weight": 66360,
         "max_zero_fuel_weight": 62731,
+        "basic_weight": 41317,
+        "basic_index": 50.20,
     },
     {
         "id": "B-KJC",
@@ -93,6 +114,8 @@ aircraft_data = [
         "max_takeoff_weight": 78999,
         "max_landing_weight": 66360,
         "max_zero_fuel_weight": 62731,
+        "basic_weight": 41042,
+        "basic_index": 49.10,
     },
     {
         "id": "B-KJD",
@@ -101,6 +124,8 @@ aircraft_data = [
         "max_takeoff_weight": 78244,
         "max_landing_weight": 65317,
         "max_zero_fuel_weight": 61688,
+        "basic_weight": 41103,
+        "basic_index": 51.08,
     },
     {
         "id": "B-KJE",
@@ -109,6 +134,8 @@ aircraft_data = [
         "max_takeoff_weight": 75069,
         "max_landing_weight": 65770,
         "max_zero_fuel_weight": 61688,
+        "basic_weight": 41402,
+        "basic_index": 49.12,
     },
     {
         "id": "B-KJF",
@@ -117,6 +144,8 @@ aircraft_data = [
         "max_takeoff_weight": 75069,
         "max_landing_weight": 65770,
         "max_zero_fuel_weight": 61688,
+        "basic_weight": 41472,
+        "basic_index": 48.31,
     },
     {
         "id": "B-KJG",
@@ -125,6 +154,8 @@ aircraft_data = [
         "max_takeoff_weight": 75069,
         "max_landing_weight": 65770,
         "max_zero_fuel_weight": 61688,
+        "basic_weight": 41472,  # Using same as B-KJF since B-KJG not provided
+        "basic_index": 48.31,
     },
     {
         "id": "B-KJH",
@@ -133,8 +164,75 @@ aircraft_data = [
         "max_takeoff_weight": 75069,
         "max_landing_weight": 65770,
         "max_zero_fuel_weight": 61688,
+        "basic_weight": 41078,
+        "basic_index": 47.48,
     },
 ]
+
+def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> dict:
+    """Calculate fuel planning based on the provided formulas"""
+    calculations = {}
+    
+    try:
+        # Get aircraft data
+        max_landing_weight = aircraft["max_landing_weight"] / 1000  # Convert to tons for calculation
+        max_zero_fuel_weight = aircraft["max_zero_fuel_weight"] / 1000
+        
+        # Parse input values (handle empty strings)
+        burn_out_fuel = float(flight_data.burnOutFuel) if flight_data.burnOutFuel else 0
+        zfw = float(flight_data.zfw) if flight_data.zfw else 0
+        return_sector_burnout = float(flight_data.returnSectorBurnout) if flight_data.returnSectorBurnout else 0
+        extra_fuel = float(flight_data.extraFuel) if flight_data.extraFuel else 0
+        
+        # 1. Max Fuel Calculation
+        # Maximum Landing weight (round up to 3 digits like 66.0) subtract .3 + Burn out fuel + .5 = Max Fuel
+        max_landing_rounded = round(max_landing_weight, 1)  # 66.4 -> 66.4, but display as 66.0 style
+        step1_base = max_landing_rounded - 0.3
+        step1_with_burnout = step1_base + burn_out_fuel + 0.5
+        max_fuel = step1_with_burnout
+        calculations["max_fuel"] = round(max_fuel, 1)
+        
+        # 2. Fuel Allowed / STBY Fuel
+        # Max Fuel - Estimated Zero Fuel Weight = Fuel Allowed / STBY Fuel
+        if zfw > 0:
+            fuel_allowed = max_fuel - (zfw / 1000)  # Convert ZFW to tons
+        else:
+            fuel_allowed = max_fuel - max_zero_fuel_weight
+        calculations["fuel_allowed"] = round(fuel_allowed, 1)
+        
+        # 3. Fuel Required + Extra = Ideal Fuel
+        # Return Sector burnout fuel + 1st Burnout Fuel + .2 = Fuel Required + Extra = Ideal Fuel
+        fuel_required_base = return_sector_burnout + burn_out_fuel + 0.2
+        ideal_fuel = fuel_required_base + extra_fuel
+        calculations["fuel_required"] = round(fuel_required_base, 1)
+        calculations["ideal_fuel"] = round(ideal_fuel, 1)
+        
+        # 4. Final Fuel
+        # Max Fuel - Zero Fuel weight = Final Fuel
+        if zfw > 0:
+            final_fuel = max_fuel - (zfw / 1000)
+        else:
+            final_fuel = max_fuel - max_zero_fuel_weight
+        calculations["final_fuel"] = round(final_fuel, 1)
+        
+        # Additional calculations for display
+        calculations["max_landing_weight"] = round(max_landing_rounded, 1)
+        calculations["max_zero_fuel_weight"] = round(max_zero_fuel_weight, 1)
+        
+    except (ValueError, TypeError) as e:
+        # If any calculation fails, return empty calculations
+        calculations = {
+            "max_fuel": 0,
+            "fuel_allowed": 0,
+            "fuel_required": 0,
+            "ideal_fuel": 0,
+            "final_fuel": 0,
+            "max_landing_weight": round(max_landing_weight, 1),
+            "max_zero_fuel_weight": round(max_zero_fuel_weight, 1),
+            "error": str(e)
+        }
+    
+    return calculations
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
@@ -170,11 +268,14 @@ async def get_aircraft_by_id(aircraft_id: str):
 # Flight plan endpoints
 @api_router.post("/flight-plans", response_model=FlightPlan)
 async def create_flight_plan(flight_plan_data: FlightPlanCreate):
-    """Create a new flight plan"""
+    """Create a new flight plan with fuel calculations"""
     # Verify aircraft exists
     aircraft = next((a for a in aircraft_data if a["id"] == flight_plan_data.aircraftId), None)
     if not aircraft:
         raise HTTPException(status_code=400, detail="Invalid aircraft ID")
+    
+    # Calculate fuel planning
+    fuel_calculations = calculate_fuel_planning(aircraft, flight_plan_data)
     
     # Create flight plan object
     flight_plan = FlightPlan(
@@ -186,7 +287,15 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
         departure_time=flight_plan_data.departureTime,
         arrival_time=flight_plan_data.arrivalTime,
         crew_members=flight_plan_data.crewMembers,
-        burn_out_fuel=flight_plan_data.burnOutFuel
+        zfw=flight_plan_data.zfw,
+        burn_out_fuel=flight_plan_data.burnOutFuel,
+        distance_air_grnd=flight_plan_data.distanceAirGrnd,
+        alternate_dest_fuel=flight_plan_data.alternateDestFuel,
+        cruising_level=flight_plan_data.cruisingLevel,
+        flight_time=flight_plan_data.flightTime,
+        return_sector_burnout=flight_plan_data.returnSectorBurnout,
+        extra_fuel=flight_plan_data.extraFuel,
+        fuel_calculations=fuel_calculations
     )
     
     # Save to database
@@ -216,6 +325,18 @@ async def delete_flight_plan(flight_plan_id: str):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Flight plan not found")
     return {"message": "Flight plan deleted successfully"}
+
+@api_router.post("/calculate-fuel")
+async def calculate_fuel(flight_plan_data: FlightPlanCreate):
+    """Calculate fuel planning without saving"""
+    # Verify aircraft exists
+    aircraft = next((a for a in aircraft_data if a["id"] == flight_plan_data.aircraftId), None)
+    if not aircraft:
+        raise HTTPException(status_code=400, detail="Invalid aircraft ID")
+    
+    # Calculate and return fuel planning
+    fuel_calculations = calculate_fuel_planning(aircraft, flight_plan_data)
+    return {"calculations": fuel_calculations, "aircraft": aircraft}
 
 # Include the router in the main app
 app.include_router(api_router)

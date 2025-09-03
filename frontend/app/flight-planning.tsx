@@ -24,7 +24,33 @@ interface FlightPlan {
   departureTime: string;
   arrivalTime: string;
   crewMembers: string[];
+  zfw: string;
   burnOutFuel: string;
+  distanceAirGrnd: string;
+  alternateDestFuel: string;
+  cruisingLevel: string;
+  flightTime: string;
+  returnSectorBurnout: string;
+  extraFuel: string;
+}
+
+interface AircraftData {
+  id: string;
+  name: string;
+  basic_weight: number;
+  basic_index: number;
+  max_landing_weight: number;
+  max_zero_fuel_weight: number;
+}
+
+interface FuelCalculations {
+  max_fuel: number;
+  fuel_allowed: number;
+  fuel_required: number;
+  ideal_fuel: number;
+  final_fuel: number;
+  max_landing_weight: number;
+  max_zero_fuel_weight: number;
 }
 
 export default function FlightPlanning() {
@@ -40,8 +66,59 @@ export default function FlightPlanning() {
     departureTime: '',
     arrivalTime: '',
     crewMembers: ['', '', '', '', '', '', '', ''],
-    burnOutFuel: ''
+    zfw: '',
+    burnOutFuel: '',
+    distanceAirGrnd: '',
+    alternateDestFuel: '',
+    cruisingLevel: '',
+    flightTime: '',
+    returnSectorBurnout: '',
+    extraFuel: ''
   });
+
+  const [aircraftData, setAircraftData] = useState<AircraftData | null>(null);
+  const [fuelCalculations, setFuelCalculations] = useState<FuelCalculations | null>(null);
+
+  useEffect(() => {
+    fetchAircraftData();
+  }, [aircraftId]);
+
+  useEffect(() => {
+    if (aircraftData && (flightPlan.zfw || flightPlan.burnOutFuel || flightPlan.returnSectorBurnout || flightPlan.extraFuel)) {
+      calculateFuel();
+    }
+  }, [flightPlan.zfw, flightPlan.burnOutFuel, flightPlan.returnSectorBurnout, flightPlan.extraFuel, aircraftData]);
+
+  const fetchAircraftData = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/aircraft/${aircraftId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setAircraftData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching aircraft data:', error);
+    }
+  };
+
+  const calculateFuel = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/calculate-fuel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(flightPlan),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setFuelCalculations(data.calculations);
+      }
+    } catch (error) {
+      console.error('Error calculating fuel:', error);
+    }
+  };
 
   const handleBack = () => {
     router.back();
@@ -117,12 +194,19 @@ export default function FlightPlanning() {
         >
           <View style={styles.formContainer}>
             
-            {/* Aircraft Identification */}
+            {/* Aircraft Identification & Basic Data */}
             <View style={styles.formGroup}>
               <Text style={styles.label}>Aircraft Identification</Text>
               <View style={styles.readOnlyInput}>
                 <Text style={styles.readOnlyText}>{aircraftId}</Text>
               </View>
+              {aircraftData && (
+                <View style={styles.aircraftInfo}>
+                  <Text style={styles.infoText}>
+                    Basic Weight: {aircraftData.basic_weight.toLocaleString()} kg | Basic Index: {aircraftData.basic_index}
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* From and To */}
@@ -225,18 +309,152 @@ export default function FlightPlanning() {
               </View>
             </View>
 
-            {/* Burn Out Fuel */}
+            {/* New Fields Section */}
+            <View style={styles.sectionDivider}>
+              <Text style={styles.sectionTitle}>Flight Parameters</Text>
+            </View>
+
+            {/* ZFW */}
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Burn Out Fuel</Text>
+              <Text style={styles.label}>ZFW (kg)</Text>
               <TextInput
                 style={styles.input}
-                value={flightPlan.burnOutFuel}
-                onChangeText={(value) => handleInputChange('burnOutFuel', value)}
-                placeholder="Enter fuel amount"
+                value={flightPlan.zfw}
+                onChangeText={(value) => handleInputChange('zfw', value)}
+                placeholder="Zero Fuel Weight in kg"
                 placeholderTextColor="#64748b"
                 keyboardType="numeric"
               />
             </View>
+
+            {/* Burn Out Fuel */}
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Burn Out Fuel (kg)</Text>
+              <TextInput
+                style={styles.input}
+                value={flightPlan.burnOutFuel}
+                onChangeText={(value) => handleInputChange('burnOutFuel', value)}
+                placeholder="Fuel burn in kg"
+                placeholderTextColor="#64748b"
+                keyboardType="numeric"
+              />
+            </View>
+
+            {/* Distance and Alternate */}
+            <View style={styles.rowContainer}>
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Distance AIR/GRND (NM)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.distanceAirGrnd}
+                  onChangeText={(value) => handleInputChange('distanceAirGrnd', value)}
+                  placeholder="Distance in NM"
+                  placeholderTextColor="#64748b"
+                  keyboardType="numeric"
+                />
+              </View>
+              
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Alternate Dest/Fuel</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.alternateDestFuel}
+                  onChangeText={(value) => handleInputChange('alternateDestFuel', value)}
+                  placeholder="VHHH/2500kg"
+                  placeholderTextColor="#64748b"
+                />
+              </View>
+            </View>
+
+            {/* Cruising Level and Time */}
+            <View style={styles.rowContainer}>
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Cruising LVL</Text>
+                <View style={styles.levelInputContainer}>
+                  <Text style={styles.levelPrefix}>FL</Text>
+                  <TextInput
+                    style={styles.levelInput}
+                    value={flightPlan.cruisingLevel}
+                    onChangeText={(value) => handleInputChange('cruisingLevel', value)}
+                    placeholder="350"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                    maxLength={3}
+                  />
+                </View>
+              </View>
+              
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Time (HH:MM)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.flightTime}
+                  onChangeText={(value) => handleInputChange('flightTime', value)}
+                  placeholder="02:30"
+                  placeholderTextColor="#64748b"
+                  maxLength={5}
+                />
+              </View>
+            </View>
+
+            {/* Additional Fuel Fields */}
+            <View style={styles.rowContainer}>
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Return Sector Burnout (kg)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.returnSectorBurnout}
+                  onChangeText={(value) => handleInputChange('returnSectorBurnout', value)}
+                  placeholder="Return fuel"
+                  placeholderTextColor="#64748b"
+                  keyboardType="numeric"
+                />
+              </View>
+              
+              <View style={[styles.formGroup, styles.halfWidth]}>
+                <Text style={styles.label}>Extra Fuel (kg)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={flightPlan.extraFuel}
+                  onChangeText={(value) => handleInputChange('extraFuel', value)}
+                  placeholder="Additional fuel"
+                  placeholderTextColor="#64748b"
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            {/* Fuel Calculations Display */}
+            {fuelCalculations && (
+              <View style={styles.calculationsContainer}>
+                <Text style={styles.sectionTitle}>Fuel Planning Calculations</Text>
+                
+                <View style={styles.calculationRow}>
+                  <Text style={styles.calcLabel}>1. Max Fuel:</Text>
+                  <Text style={styles.calcValue}>{fuelCalculations.max_fuel} tons</Text>
+                </View>
+                
+                <View style={styles.calculationRow}>
+                  <Text style={styles.calcLabel}>2. Fuel Allowed/STBY:</Text>
+                  <Text style={styles.calcValue}>{fuelCalculations.fuel_allowed} tons</Text>
+                </View>
+                
+                <View style={styles.calculationRow}>
+                  <Text style={styles.calcLabel}>3. Fuel Required:</Text>
+                  <Text style={styles.calcValue}>{fuelCalculations.fuel_required} tons</Text>
+                </View>
+                
+                <View style={styles.calculationRow}>
+                  <Text style={styles.calcLabel}>4. Ideal Fuel:</Text>
+                  <Text style={styles.calcValue}>{fuelCalculations.ideal_fuel} tons</Text>
+                </View>
+                
+                <View style={styles.calculationRow}>
+                  <Text style={styles.calcLabel}>5. Final Fuel:</Text>
+                  <Text style={styles.calcValue}>{fuelCalculations.final_fuel} tons</Text>
+                </View>
+              </View>
+            )}
 
           </View>
         </ScrollView>
@@ -316,6 +534,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#94a3b8',
   },
+  aircraftInfo: {
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#0f172a',
+    borderRadius: 6,
+  },
+  infoText: {
+    fontSize: 14,
+    color: '#60a5fa',
+  },
   crewContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -332,5 +561,63 @@ const styles = StyleSheet.create({
     borderColor: '#475569',
     width: '48%',
     marginBottom: 12,
+  },
+  sectionDivider: {
+    marginVertical: 24,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#475569',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#60a5fa',
+    textAlign: 'center',
+  },
+  levelInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#334155',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#475569',
+  },
+  levelPrefix: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: '#94a3b8',
+    fontWeight: '600',
+  },
+  levelInput: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingRight: 16,
+    fontSize: 16,
+    color: '#fff',
+  },
+  calculationsContainer: {
+    marginTop: 24,
+    padding: 16,
+    backgroundColor: '#0f172a',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  calculationRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#334155',
+  },
+  calcLabel: {
+    fontSize: 14,
+    color: '#94a3b8',
+  },
+  calcValue: {
+    fontSize: 14,
+    color: '#10b981',
+    fontWeight: '600',
   },
 });
