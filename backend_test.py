@@ -265,6 +265,176 @@ def test_get_flight_plans():
         print(f"   ❌ Get Flight Plans FAILED - Error: {str(e)}")
         return False
 
+def test_fuel_calculation_api():
+    """Test 7: Fuel Calculation API (POST /api/calculate-fuel)"""
+    print("\n7. Testing Fuel Calculation API (POST /api/calculate-fuel)")
+    
+    # Test data with realistic B737NG values
+    calculation_data = {
+        "aircraftId": "B-KJA",
+        "from": "ZBAA",
+        "to": "ZSPD", 
+        "date": "2025-01-15",
+        "flightPlanNumber": "CA1234",
+        "departureTime": "08:30",
+        "arrivalTime": "10:45",
+        "crewMembers": ["Captain John Smith", "First Officer Jane Doe"],
+        "zfw": "55000",  # 55 tons ZFW
+        "burnOutFuel": "12.5",  # 12.5 tons burn out fuel
+        "returnSectorBurnout": "11.8",  # 11.8 tons return sector
+        "extraFuel": "1.5"  # 1.5 tons extra fuel
+    }
+    
+    try:
+        response = requests.post(
+            f"{API_BASE_URL}/calculate-fuel",
+            json=calculation_data,
+            headers={"Content-Type": "application/json"}
+        )
+        print(f"   Status Code: {response.status_code}")
+        
+        if response.status_code == 200:
+            result = response.json()
+            calculations = result.get('calculations', {})
+            aircraft = result.get('aircraft', {})
+            
+            print(f"   Aircraft: {aircraft.get('id', 'N/A')} (Basic Weight: {aircraft.get('basic_weight', 'N/A')} kg)")
+            print(f"   Fuel Calculations:")
+            
+            # Verify all required calculation fields are present
+            required_fields = ['max_fuel', 'fuel_allowed', 'fuel_required', 'ideal_fuel', 'final_fuel']
+            all_fields_present = all(field in calculations for field in required_fields)
+            
+            if all_fields_present:
+                print(f"      Max Fuel: {calculations['max_fuel']} tons")
+                print(f"      Fuel Allowed: {calculations['fuel_allowed']} tons") 
+                print(f"      Fuel Required: {calculations['fuel_required']} tons")
+                print(f"      Ideal Fuel: {calculations['ideal_fuel']} tons")
+                print(f"      Final Fuel: {calculations['final_fuel']} tons")
+                
+                # Verify calculations follow the expected formulas
+                # For B-KJA: Max Landing Weight = 66.36 tons
+                expected_max_fuel = round((66.36 - 0.3) + 12.5 + 0.5, 1)  # 78.56 tons
+                expected_fuel_required = round(11.8 + 12.5 + 0.2, 1)  # 24.5 tons
+                expected_ideal_fuel = round(24.5 + 1.5, 1)  # 26.0 tons
+                expected_final_fuel = round(78.56 - 55.0, 1)  # 23.56 tons (Max Fuel - ZFW)
+                
+                print(f"   Expected vs Actual:")
+                print(f"      Max Fuel: Expected ~{expected_max_fuel}, Got {calculations['max_fuel']}")
+                print(f"      Fuel Required: Expected ~{expected_fuel_required}, Got {calculations['fuel_required']}")
+                print(f"      Ideal Fuel: Expected ~{expected_ideal_fuel}, Got {calculations['ideal_fuel']}")
+                print(f"      Final Fuel: Expected ~{expected_final_fuel}, Got {calculations['final_fuel']}")
+                
+                # Allow small tolerance for rounding differences
+                tolerance = 0.2
+                calculations_correct = (
+                    abs(calculations['max_fuel'] - expected_max_fuel) <= tolerance and
+                    abs(calculations['fuel_required'] - expected_fuel_required) <= tolerance and
+                    abs(calculations['ideal_fuel'] - expected_ideal_fuel) <= tolerance and
+                    abs(calculations['final_fuel'] - expected_final_fuel) <= tolerance
+                )
+                
+                if calculations_correct:
+                    print("   ✅ Fuel Calculation API PASSED - All calculations match expected formulas")
+                    return True
+                else:
+                    print("   ❌ Fuel Calculation API FAILED - Calculations don't match expected formulas")
+                    return False
+            else:
+                missing_fields = [field for field in required_fields if field not in calculations]
+                print(f"   ❌ Fuel Calculation API FAILED - Missing calculation fields: {missing_fields}")
+                return False
+        else:
+            print(f"   ❌ Fuel Calculation API FAILED - Status code: {response.status_code}")
+            if response.text:
+                print(f"   Error details: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"   ❌ Fuel Calculation API FAILED - Error: {str(e)}")
+        return False
+
+def test_real_time_calculations():
+    """Test 8: Real-time Calculations with Different Aircraft"""
+    print("\n8. Testing Real-time Calculations with Different Aircraft")
+    
+    # Test with different aircraft to verify calculations adapt correctly
+    test_cases = [
+        {
+            "aircraft": "B-KJB",
+            "zfw": "52000",
+            "burnOutFuel": "10.8",
+            "returnSectorBurnout": "10.2",
+            "extraFuel": "2.0"
+        },
+        {
+            "aircraft": "B-KJD", 
+            "zfw": "58000",
+            "burnOutFuel": "14.2",
+            "returnSectorBurnout": "13.5",
+            "extraFuel": "1.8"
+        }
+    ]
+    
+    all_tests_passed = True
+    
+    for i, test_case in enumerate(test_cases, 1):
+        print(f"\n   8.{i} Testing with Aircraft {test_case['aircraft']}")
+        
+        calculation_data = {
+            "aircraftId": test_case['aircraft'],
+            "from": "ZBAA",
+            "to": "ZSPD",
+            "date": "2025-01-15", 
+            "flightPlanNumber": f"CA123{i}",
+            "departureTime": "08:30",
+            "arrivalTime": "10:45",
+            "crewMembers": ["Captain Test", "First Officer Test"],
+            "zfw": test_case['zfw'],
+            "burnOutFuel": test_case['burnOutFuel'],
+            "returnSectorBurnout": test_case['returnSectorBurnout'],
+            "extraFuel": test_case['extraFuel']
+        }
+        
+        try:
+            response = requests.post(
+                f"{API_BASE_URL}/calculate-fuel",
+                json=calculation_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                result = response.json()
+                calculations = result.get('calculations', {})
+                aircraft = result.get('aircraft', {})
+                
+                print(f"      Aircraft: {aircraft.get('id')} (Basic Weight: {aircraft.get('basic_weight')} kg, BI: {aircraft.get('basic_index')})")
+                print(f"      Max Fuel: {calculations.get('max_fuel')} tons")
+                print(f"      Final Fuel: {calculations.get('final_fuel')} tons")
+                
+                # Verify calculations are reasonable and not zero
+                if (calculations.get('max_fuel', 0) > 0 and 
+                    calculations.get('final_fuel', 0) > 0 and
+                    calculations.get('fuel_required', 0) > 0):
+                    print(f"      ✅ Aircraft {test_case['aircraft']} calculations PASSED")
+                else:
+                    print(f"      ❌ Aircraft {test_case['aircraft']} calculations FAILED - Zero or missing values")
+                    all_tests_passed = False
+            else:
+                print(f"      ❌ Aircraft {test_case['aircraft']} FAILED - Status code: {response.status_code}")
+                all_tests_passed = False
+                
+        except Exception as e:
+            print(f"      ❌ Aircraft {test_case['aircraft']} FAILED - Error: {str(e)}")
+            all_tests_passed = False
+    
+    if all_tests_passed:
+        print("   ✅ Real-time Calculations PASSED - All aircraft calculations working correctly")
+    else:
+        print("   ❌ Real-time Calculations FAILED - Some aircraft calculations failed")
+    
+    return all_tests_passed
+
 def test_error_handling():
     """Test 6: Error Handling"""
     print("\n6. Testing Error Handling")
