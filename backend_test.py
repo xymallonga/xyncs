@@ -46,8 +46,8 @@ def test_api_health():
         return False
 
 def test_get_all_aircraft():
-    """Test 2: Get All Aircraft Data"""
-    print("\n2. Testing Get All Aircraft (GET /api/aircraft)")
+    """Test 2: Enhanced Aircraft Data with basic_weight and basic_index"""
+    print("\n2. Testing Enhanced Aircraft Data (GET /api/aircraft)")
     try:
         response = requests.get(f"{API_BASE_URL}/aircraft")
         print(f"   Status Code: {response.status_code}")
@@ -56,7 +56,7 @@ def test_get_all_aircraft():
             aircraft_list = response.json()
             print(f"   Number of aircraft returned: {len(aircraft_list)}")
             
-            # Check if we have exactly 8 aircraft
+            # Check if we have exactly 8 aircraft (7 specified + B-KJG)
             if len(aircraft_list) != 8:
                 print(f"   ❌ FAILED - Expected 8 aircraft, got {len(aircraft_list)}")
                 return False
@@ -71,15 +71,45 @@ def test_get_all_aircraft():
             if set(expected_ids) == set(actual_ids):
                 print("   ✅ Aircraft Data PASSED - All 8 B737NG aircraft present")
                 
-                # Check aircraft structure
+                # Check enhanced aircraft structure with basic_weight and basic_index
                 sample_aircraft = aircraft_list[0]
-                required_fields = ['id', 'name', 'max_ramp_weight', 'max_takeoff_weight', 'max_landing_weight', 'max_zero_fuel_weight']
+                required_fields = ['id', 'name', 'max_ramp_weight', 'max_takeoff_weight', 
+                                 'max_landing_weight', 'max_zero_fuel_weight', 'basic_weight', 'basic_index']
                 
                 if all(field in sample_aircraft for field in required_fields):
-                    print("   ✅ Aircraft structure PASSED - All required fields present")
-                    return True
+                    print("   ✅ Enhanced Aircraft structure PASSED - All required fields including basic_weight and basic_index present")
+                    
+                    # Verify specific aircraft data as per requirements
+                    expected_data = {
+                        "B-KJA": {"basic_weight": 41132, "basic_index": 50.55},
+                        "B-KJB": {"basic_weight": 41317, "basic_index": 50.20},
+                        "B-KJC": {"basic_weight": 41042, "basic_index": 49.10},
+                        "B-KJD": {"basic_weight": 41103, "basic_index": 51.08},
+                        "B-KJE": {"basic_weight": 41402, "basic_index": 49.12},
+                        "B-KJF": {"basic_weight": 41472, "basic_index": 48.31},
+                        "B-KJH": {"basic_weight": 41078, "basic_index": 47.48}
+                    }
+                    
+                    all_data_correct = True
+                    for aircraft in aircraft_list:
+                        aircraft_id = aircraft['id']
+                        if aircraft_id in expected_data:
+                            expected = expected_data[aircraft_id]
+                            if (aircraft['basic_weight'] != expected['basic_weight'] or 
+                                aircraft['basic_index'] != expected['basic_index']):
+                                print(f"   ❌ Aircraft {aircraft_id} data mismatch - Expected: {expected}, Got: basic_weight={aircraft['basic_weight']}, basic_index={aircraft['basic_index']}")
+                                all_data_correct = False
+                            else:
+                                print(f"   ✅ Aircraft {aircraft_id} data correct - basic_weight: {aircraft['basic_weight']} kg, basic_index: {aircraft['basic_index']}")
+                    
+                    if all_data_correct:
+                        print("   ✅ Enhanced Aircraft Data PASSED - All basic_weight and basic_index values are correct")
+                        return True
+                    else:
+                        print("   ❌ Enhanced Aircraft Data FAILED - Some basic_weight/basic_index values are incorrect")
+                        return False
                 else:
-                    print("   ❌ Aircraft structure FAILED - Missing required fields")
+                    print("   ❌ Enhanced Aircraft structure FAILED - Missing required fields (basic_weight or basic_index)")
                     return False
             else:
                 print("   ❌ Aircraft Data FAILED - Incorrect aircraft IDs")
