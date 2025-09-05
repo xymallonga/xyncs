@@ -12,98 +12,15 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-interface AircraftData {
-  id: string;
-  name: string;
-  maxRampWeight: number;
-  maxTakeoffWeight: number;
-  maxLandingWeight: number;
-  maxZeroFuelWeight: number;
-  basicWeight: number;
-  basicIndex: number;
-}
-
-const aircraftData: AircraftData[] = [
-  {
-    id: 'B-KJA',
-    name: 'B-KJA',
-    maxRampWeight: 79225,
-    maxTakeoffWeight: 78999,
-    maxLandingWeight: 66360,
-    maxZeroFuelWeight: 62731,
-    basicWeight: 41132,
-    basicIndex: 50.55,
-  },
-  {
-    id: 'B-KJB',
-    name: 'B-KJB',
-    maxRampWeight: 79225,
-    maxTakeoffWeight: 78999,
-    maxLandingWeight: 66360,
-    maxZeroFuelWeight: 62731,
-    basicWeight: 41317,
-    basicIndex: 50.20,
-  },
-  {
-    id: 'B-KJC',
-    name: 'B-KJC',
-    maxRampWeight: 79225,
-    maxTakeoffWeight: 78999,
-    maxLandingWeight: 66360,
-    maxZeroFuelWeight: 62731,
-    basicWeight: 41042,
-    basicIndex: 49.10,
-  },
-  {
-    id: 'B-KJD',
-    name: 'B-KJD',
-    maxRampWeight: 78471,
-    maxTakeoffWeight: 78244,
-    maxLandingWeight: 65317,
-    maxZeroFuelWeight: 61688,
-    basicWeight: 41103,
-    basicIndex: 51.08,
-  },
-  {
-    id: 'B-KJE',
-    name: 'B-KJE',
-    maxRampWeight: 75296,
-    maxTakeoffWeight: 75069,
-    maxLandingWeight: 65770,
-    maxZeroFuelWeight: 61688,
-    basicWeight: 41402,
-    basicIndex: 49.12,
-  },
-  {
-    id: 'B-KJF',
-    name: 'B-KJF',
-    maxRampWeight: 75296,
-    maxTakeoffWeight: 75069,
-    maxLandingWeight: 65770,
-    maxZeroFuelWeight: 61688,
-    basicWeight: 41472,
-    basicIndex: 48.31,
-  },
-  {
-    id: 'B-KJG',
-    name: 'B-KJG',
-    maxRampWeight: 75296,
-    maxTakeoffWeight: 75069,
-    maxLandingWeight: 65770,
-    maxZeroFuelWeight: 61688,
-    basicWeight: 41472,
-    basicIndex: 48.31,
-  },
-  {
-    id: 'B-KJH',
-    name: 'B-KJH',
-    maxRampWeight: 75296,
-    maxTakeoffWeight: 75069,
-    maxLandingWeight: 65770,
-    maxZeroFuelWeight: 61688,
-    basicWeight: 41078,
-    basicIndex: 47.48,
-  },
+const aircraftList = [
+  'B-KJA',
+  'B-KJB', 
+  'B-KJC',
+  'B-KJD',
+  'B-KJE',
+  'B-KJF',
+  'B-KJG',
+  'B-KJH'
 ];
 
 export default function AircraftSelection() {
@@ -145,60 +62,32 @@ export default function AircraftSelection() {
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={styles.subtitle}>Choose your B737NG aircraft</Text>
         
-        <View style={styles.aircraftGrid}>
-          {aircraftData.map((aircraft) => (
+        <View style={styles.aircraftList}>
+          {aircraftList.map((aircraftId) => (
             <TouchableOpacity
-              key={aircraft.id}
+              key={aircraftId}
               style={[
                 styles.aircraftCard,
-                selectedAircraft === aircraft.id && styles.selectedCard
+                selectedAircraft === aircraftId && styles.selectedCard
               ]}
-              onPress={() => handleAircraftSelect(aircraft.id)}
+              onPress={() => handleAircraftSelect(aircraftId)}
               activeOpacity={0.7}
             >
-              <View style={styles.cardHeader}>
+              <View style={styles.cardContent}>
                 <Ionicons 
                   name="airplane" 
-                  size={32} 
-                  color={selectedAircraft === aircraft.id ? '#3b82f6' : '#60a5fa'} 
+                  size={28} 
+                  color={selectedAircraft === aircraftId ? '#3b82f6' : '#60a5fa'} 
                 />
                 <Text style={[
                   styles.aircraftName,
-                  selectedAircraft === aircraft.id && styles.selectedText
+                  selectedAircraft === aircraftId && styles.selectedText
                 ]}>
-                  {aircraft.name}
+                  {aircraftId}
                 </Text>
               </View>
               
-              <View style={styles.specsContainer}>
-                <View style={styles.specRow}>
-                  <Text style={styles.specLabel}>Basic Weight:</Text>
-                  <Text style={styles.specValue}>{aircraft.basicWeight.toLocaleString()} kg</Text>
-                </View>
-                <View style={styles.specRow}>
-                  <Text style={styles.specLabel}>Basic Index:</Text>
-                  <Text style={styles.specValue}>{aircraft.basicIndex}</Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.specRow}>
-                  <Text style={styles.specLabel}>Max Ramp:</Text>
-                  <Text style={styles.specValue}>{aircraft.maxRampWeight.toLocaleString()} kg</Text>
-                </View>
-                <View style={styles.specRow}>
-                  <Text style={styles.specLabel}>Max T/O:</Text>
-                  <Text style={styles.specValue}>{aircraft.maxTakeoffWeight.toLocaleString()} kg</Text>
-                </View>
-                <View style={styles.specRow}>
-                  <Text style={styles.specLabel}>Max Landing:</Text>
-                  <Text style={styles.specValue}>{aircraft.maxLandingWeight.toLocaleString()} kg</Text>
-                </View>
-                <View style={styles.specRow}>
-                  <Text style={styles.specLabel}>Max ZFW:</Text>
-                  <Text style={styles.specValue}>{aircraft.maxZeroFuelWeight.toLocaleString()} kg</Text>
-                </View>
-              </View>
-              
-              {selectedAircraft === aircraft.id && (
+              {selectedAircraft === aircraftId && (
                 <View style={styles.selectedIndicator}>
                   <Ionicons name="checkmark-circle" size={24} color="#10b981" />
                 </View>
@@ -255,63 +144,43 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#94a3b8',
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: 32,
+    marginTop: 16,
   },
-  aircraftGrid: {
+  aircraftList: {
     paddingBottom: 100,
   },
   aircraftCard: {
     backgroundColor: '#334155',
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    padding: 20,
+    marginBottom: 12,
     borderWidth: 2,
     borderColor: 'transparent',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   selectedCard: {
     borderColor: '#3b82f6',
     backgroundColor: '#1e40af',
   },
-  cardHeader: {
+  cardContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    flex: 1,
   },
   aircraftName: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#fff',
-    marginLeft: 12,
+    marginLeft: 16,
   },
   selectedText: {
     color: '#60a5fa',
   },
-  specsContainer: {
-    marginTop: 8,
-  },
-  specRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  specLabel: {
-    fontSize: 14,
-    color: '#94a3b8',
-  },
-  specValue: {
-    fontSize: 14,
-    color: '#e2e8f0',
-    fontWeight: '500',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#475569',
-    marginVertical: 8,
-  },
   selectedIndicator: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
+    marginLeft: 16,
   },
   bottomContainer: {
     position: 'absolute',

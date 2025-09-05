@@ -14,14 +14,27 @@ export default function Index() {
     router.push('/saved-plans');
   };
 
+  const handleSettings = () => {
+    router.push('/settings');
+  };
+
   return (
     <SafeAreaView style={styles.safeContainer}>
       <StatusBar barStyle="light-content" backgroundColor="#1a365d" />
+      
+      {/* Settings Icon in top right */}
+      <View style={styles.topBar}>
+        <View style={styles.topSpacer} />
+        <TouchableOpacity onPress={handleSettings} style={styles.settingsButton}>
+          <Ionicons name="settings" size={24} color="#94a3b8" />
+        </TouchableOpacity>
+      </View>
+
       <View style={styles.container}>
         <View style={styles.header}>
           <Ionicons name="airplane" size={80} color="#60a5fa" />
-          <Text style={styles.title}>B737NG</Text>
-          <Text style={styles.subtitle}>Fuel Calculator</Text>
+          <Text style={styles.title}>GBA Flight Planner</Text>
+          <Text style={styles.author}>By X.M</Text>
         </View>
 
         <View style={styles.content}>
@@ -86,26 +99,41 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1a365d',
   },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  topSpacer: {
+    width: 32,
+  },
+  settingsButton: {
+    padding: 8,
+  },
   container: {
     flex: 1,
     paddingHorizontal: 24,
-    paddingVertical: 32,
+    paddingVertical: 16,
     justifyContent: 'space-between',
   },
   header: {
     alignItems: 'center',
-    marginTop: 32,
+    marginTop: 16,
   },
   title: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: 'bold',
     color: '#fff',
     marginTop: 16,
+    textAlign: 'center',
   },
-  subtitle: {
-    fontSize: 18,
+  author: {
+    fontSize: 16,
     color: '#94a3b8',
-    marginTop: 4,
+    marginTop: 8,
+    fontStyle: 'italic',
   },
   content: {
     flex: 1,
