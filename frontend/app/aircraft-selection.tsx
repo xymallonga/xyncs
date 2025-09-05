@@ -138,47 +138,38 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#94a3b8',
     textAlign: 'center',
-    marginBottom: 48,
-  },
-  dropdownContainer: {
     marginBottom: 32,
   },
-  label: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#e2e8f0',
-    marginBottom: 12,
+  listContainer: {
+    marginBottom: 32,
   },
-  pickerWrapper: {
+  aircraftItem: {
     backgroundColor: '#334155',
     borderRadius: 12,
     borderWidth: 2,
     borderColor: '#475569',
+    marginBottom: 12,
     overflow: 'hidden',
   },
-  picker: {
-    height: 60,
-    color: '#fff',
-    backgroundColor: 'transparent',
+  aircraftItemSelected: {
+    borderColor: '#3b82f6',
+    backgroundColor: '#1e40af',
   },
-  selectedContainer: {
-    marginTop: 24,
-  },
-  selectedIndicator: {
+  aircraftItemContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1e40af',
-    padding: 20,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#3b82f6',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
-  selectedText: {
+  aircraftItemText: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#60a5fa',
-    marginHorizontal: 16,
+    fontWeight: '600',
+    color: '#e2e8f0',
+    marginLeft: 16,
+    flex: 1,
+  },
+  aircraftItemTextSelected: {
+    color: '#ffffff',
   },
   bottomContainer: {
     paddingHorizontal: 24,
