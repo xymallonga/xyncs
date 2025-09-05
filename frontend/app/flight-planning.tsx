@@ -107,6 +107,8 @@ export default function FlightPlanning() {
   const [showTakeOffSpeeds, setShowTakeOffSpeeds] = useState(false);
   const [taxiFuel, setTaxiFuel] = useState(0);
   const [flightPrefix, setFlightPrefix] = useState('HGB');
+  const [tripTabs, setTripTabs] = useState(['trip1', 'trip2']);
+  const [showTakeOffSpeedsPerTrip, setShowTakeOffSpeedsPerTrip] = useState<{[key: string]: boolean}>({});
   
   const [flightPlan, setFlightPlan] = useState<FlightPlan>({
     aircraftId: aircraftId as string || '',
