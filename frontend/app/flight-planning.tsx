@@ -874,7 +874,7 @@ export default function FlightPlanning() {
             </View>
           </View>
         )}
-      </div>
+      </View>
 
       {/* Airport Special Notes */}
       <View style={styles.formGroup}>
