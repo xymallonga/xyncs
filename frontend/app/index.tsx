@@ -22,14 +22,6 @@ export default function Index() {
     <SafeAreaView style={styles.safeContainer}>
       <StatusBar barStyle="light-content" backgroundColor="#1a365d" />
       
-      {/* Settings Icon in top right */}
-      <View style={styles.topBar}>
-        <View style={styles.topSpacer} />
-        <TouchableOpacity onPress={handleSettings} style={styles.settingsButton}>
-          <Ionicons name="settings" size={24} color="#94a3b8" />
-        </TouchableOpacity>
-      </View>
-
       <View style={styles.container}>
         <View style={styles.header}>
           <Ionicons name="airplane" size={80} color="#60a5fa" />
