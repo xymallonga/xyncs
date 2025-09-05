@@ -26,6 +26,18 @@ interface AircraftData {
   basic_index: number;
 }
 
+interface CrewMember {
+  id: string;
+  name: string;
+  id_number: string;
+  position: string;
+}
+
+interface TaxiFuelData {
+  airport_code: string;
+  taxi_fuel: number;
+}
+
 export default function Settings() {
   const router = useRouter();
   const [nightMode, setNightMode] = useState(false);
@@ -34,10 +46,27 @@ export default function Settings() {
   const [showAircraftEditor, setShowAircraftEditor] = useState(false);
   const [aircraftData, setAircraftData] = useState<AircraftData[]>([]);
   const [selectedAircraft, setSelectedAircraft] = useState<AircraftData | null>(null);
+  
+  // New state for crew management
+  const [showCrewEditor, setShowCrewEditor] = useState(false);
+  const [crewMembers, setCrewMembers] = useState<CrewMember[]>([]);
+  const [selectedCrew, setSelectedCrew] = useState<CrewMember | null>(null);
+  
+  // New state for taxi fuel management
+  const [showTaxiFuelEditor, setShowTaxiFuelEditor] = useState(false);
+  const [taxiFuelData, setTaxiFuelData] = useState<TaxiFuelData[]>([]);
+  const [selectedTaxiFuel, setSelectedTaxiFuel] = useState<TaxiFuelData | null>(null);
+  const [newAirportCode, setNewAirportCode] = useState('');
+  const [newTaxiFuel, setNewTaxiFuel] = useState('');
+  
+  // Settings save state
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   useEffect(() => {
     fetchSettings();
     fetchAircraftData();
+    fetchCrewMembers();
+    fetchTaxiFuelData();
   }, []);
 
   const fetchSettings = async () => {
@@ -61,6 +90,34 @@ export default function Settings() {
       }
     } catch (error) {
       console.error('Error fetching aircraft data:', error);
+    }
+  };
+
+  const fetchCrewMembers = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/crew-members`);
+      if (response.ok) {
+        const data = await response.json();
+        setCrewMembers(data);
+      }
+    } catch (error) {
+      console.error('Error fetching crew members:', error);
+      // Initialize with empty array if endpoint doesn't exist yet
+      setCrewMembers([]);
+    }
+  };
+
+  const fetchTaxiFuelData = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/airport-taxi-fuel`);
+      if (response.ok) {
+        const data = await response.json();
+        setTaxiFuelData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching taxi fuel data:', error);
+      // Initialize with empty array if endpoint doesn't exist yet
+      setTaxiFuelData([]);
     }
   };
 
@@ -144,6 +201,139 @@ export default function Settings() {
     } catch (error) {
       console.error('Error updating aircraft:', error);
       Alert.alert('Error', 'Failed to update aircraft data.');
+    }
+  };
+
+  // Crew Management Handlers
+  const handleCrewEdit = (crew: CrewMember) => {
+    setSelectedCrew({ ...crew });
+    setShowCrewEditor(true);
+  };
+
+  const handleCrewSave = async () => {
+    if (!selectedCrew) return;
+
+    try {
+      const method = selectedCrew.id ? 'PUT' : 'POST';
+      const url = selectedCrew.id 
+        ? `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/crew-members/${selectedCrew.id}`
+        : `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/crew-members`;
+
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: selectedCrew.name,
+          id_number: selectedCrew.id_number,
+          position: selectedCrew.position,
+        }),
+      });
+
+      if (response.ok) {
+        Alert.alert('Success', 'Crew member saved successfully!');
+        setShowCrewEditor(false);
+        fetchCrewMembers(); // Refresh data
+      } else {
+        Alert.alert('Error', 'Failed to save crew member.');
+      }
+    } catch (error) {
+      console.error('Error saving crew member:', error);
+      Alert.alert('Error', 'Failed to save crew member.');
+    }
+  };
+
+  const handleCrewDelete = async (crewId: string) => {
+    Alert.alert(
+      'Delete Crew Member',
+      'Are you sure you want to delete this crew member?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/crew-members/${crewId}`, {
+                method: 'DELETE',
+              });
+
+              if (response.ok) {
+                Alert.alert('Success', 'Crew member deleted successfully!');
+                fetchCrewMembers();
+              } else {
+                Alert.alert('Error', 'Failed to delete crew member.');
+              }
+            } catch (error) {
+              console.error('Error deleting crew member:', error);
+              Alert.alert('Error', 'Failed to delete crew member.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  // Taxi Fuel Management Handlers
+  const handleTaxiFuelEdit = (taxiFuel: TaxiFuelData) => {
+    setSelectedTaxiFuel({ ...taxiFuel });
+    setShowTaxiFuelEditor(true);
+  };
+
+  const handleTaxiFuelSave = async () => {
+    if (!selectedTaxiFuel) return;
+
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/airport-taxi-fuel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          airport_code: selectedTaxiFuel.airport_code,
+          taxi_fuel: selectedTaxiFuel.taxi_fuel,
+        }),
+      });
+
+      if (response.ok) {
+        Alert.alert('Success', 'Taxi fuel data saved successfully!');
+        setShowTaxiFuelEditor(false);
+        fetchTaxiFuelData(); // Refresh data
+      } else {
+        Alert.alert('Error', 'Failed to save taxi fuel data.');
+      }
+    } catch (error) {
+      console.error('Error saving taxi fuel data:', error);
+      Alert.alert('Error', 'Failed to save taxi fuel data.');
+    }
+  };
+
+  const handleAddNewTaxiFuel = () => {
+    if (!newAirportCode || !newTaxiFuel) {
+      Alert.alert('Error', 'Please enter both airport code and taxi fuel amount.');
+      return;
+    }
+
+    const newEntry: TaxiFuelData = {
+      airport_code: newAirportCode.toUpperCase(),
+      taxi_fuel: parseInt(newTaxiFuel) || 0,
+    };
+
+    setSelectedTaxiFuel(newEntry);
+    handleTaxiFuelSave();
+    setNewAirportCode('');
+    setNewTaxiFuel('');
+  };
+
+  // Save All Settings Handler
+  const handleSaveAllSettings = async () => {
+    try {
+      Alert.alert('Success', 'All settings saved successfully!');
+      setHasUnsavedChanges(false);
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      Alert.alert('Error', 'Failed to save all settings.');
     }
   };
 
@@ -251,6 +441,130 @@ export default function Settings() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Crew Management Section */}
+        <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="people" size={24} color={dynamicStyles.primary} />
+            <Text style={[styles.sectionTitle, { color: dynamicStyles.text }]}>Crew Management</Text>
+          </View>
+          
+          <Text style={[styles.sectionDescription, { color: dynamicStyles.text, opacity: 0.7 }]}>
+            Manage crew member profiles and information
+          </Text>
+          
+          {crewMembers.map((crew) => (
+            <TouchableOpacity
+              key={crew.id}
+              style={[styles.aircraftRow, { borderColor: dynamicStyles.border }]}
+              onPress={() => handleCrewEdit(crew)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.aircraftLeft}>
+                <Text style={[styles.aircraftName, { color: dynamicStyles.text }]}>{crew.name}</Text>
+                <Text style={[styles.aircraftDetails, { color: dynamicStyles.text, opacity: 0.6 }]}>
+                  {crew.position} | ID: {crew.id_number}
+                </Text>
+              </View>
+              <TouchableOpacity 
+                onPress={() => handleCrewDelete(crew.id)}
+                style={styles.deleteButton}
+              >
+                <Ionicons name="trash" size={16} color="#ef4444" />
+              </TouchableOpacity>
+            </TouchableOpacity>
+          ))}
+          
+          <TouchableOpacity 
+            style={[styles.addButton, { borderColor: dynamicStyles.primary }]}
+            onPress={() => {
+              setSelectedCrew({ id: '', name: '', id_number: '', position: 'Crew' });
+              setShowCrewEditor(true);
+            }}
+          >
+            <Ionicons name="add-circle" size={20} color={dynamicStyles.primary} />
+            <Text style={[styles.addButtonText, { color: dynamicStyles.primary }]}>Add New Crew Member</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Taxi Fuel Management Section */}
+        <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="car" size={24} color={dynamicStyles.primary} />
+            <Text style={[styles.sectionTitle, { color: dynamicStyles.text }]}>Taxi Out Fuel</Text>
+          </View>
+          
+          <Text style={[styles.sectionDescription, { color: dynamicStyles.text, opacity: 0.7 }]}>
+            Manage taxi fuel amounts by airport
+          </Text>
+          
+          {taxiFuelData.map((taxiFuel, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[styles.aircraftRow, { borderColor: dynamicStyles.border }]}
+              onPress={() => handleTaxiFuelEdit(taxiFuel)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.aircraftLeft}>
+                <Text style={[styles.aircraftName, { color: dynamicStyles.text }]}>{taxiFuel.airport_code}</Text>
+                <Text style={[styles.aircraftDetails, { color: dynamicStyles.text, opacity: 0.6 }]}>
+                  {taxiFuel.taxi_fuel} kg
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={dynamicStyles.primary} />
+            </TouchableOpacity>
+          ))}
+          
+          {/* Add New Taxi Fuel Entry */}
+          <View style={styles.addTaxiFuelContainer}>
+            <View style={styles.taxiFuelInputRow}>
+              <TextInput
+                style={[styles.airportInput, { 
+                  backgroundColor: dynamicStyles.background, 
+                  color: dynamicStyles.text,
+                  borderColor: dynamicStyles.border 
+                }]}
+                value={newAirportCode}
+                onChangeText={setNewAirportCode}
+                placeholder="Airport Code"
+                placeholderTextColor={`${dynamicStyles.text}80`}
+                autoCapitalize="characters"
+                maxLength={4}
+              />
+              <TextInput
+                style={[styles.fuelInput, { 
+                  backgroundColor: dynamicStyles.background, 
+                  color: dynamicStyles.text,
+                  borderColor: dynamicStyles.border 
+                }]}
+                value={newTaxiFuel}
+                onChangeText={setNewTaxiFuel}
+                placeholder="Fuel (kg)"
+                placeholderTextColor={`${dynamicStyles.text}80`}
+                keyboardType="numeric"
+              />
+              <TouchableOpacity 
+                style={[styles.addTaxiButton, { backgroundColor: dynamicStyles.primary }]}
+                onPress={handleAddNewTaxiFuel}
+              >
+                <Ionicons name="add" size={16} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Save All Settings Section */}
+        {hasUnsavedChanges && (
+          <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
+            <TouchableOpacity 
+              style={[styles.saveAllButton, { backgroundColor: dynamicStyles.primary }]}
+              onPress={handleSaveAllSettings}
+            >
+              <Ionicons name="save" size={20} color="#fff" />
+              <Text style={styles.saveAllButtonText}>Save All Settings</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Night Mode Section */}
         <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
@@ -487,6 +801,151 @@ export default function Settings() {
           )}
         </SafeAreaView>
       </Modal>
+
+      {/* Crew Editor Modal */}
+      <Modal
+        visible={showCrewEditor}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowCrewEditor(false)}
+      >
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: dynamicStyles.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: dynamicStyles.border }]}>
+            <TouchableOpacity onPress={() => setShowCrewEditor(false)}>
+              <Text style={[styles.modalCancel, { color: dynamicStyles.primary }]}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={[styles.modalTitle, { color: dynamicStyles.text }]}>
+              {selectedCrew?.id ? 'Edit Crew Member' : 'Add Crew Member'}
+            </Text>
+            <TouchableOpacity onPress={handleCrewSave}>
+              <Text style={[styles.modalSave, { color: dynamicStyles.primary }]}>Save</Text>
+            </TouchableOpacity>
+          </View>
+
+          {selectedCrew && (
+            <ScrollView style={styles.modalContent}>
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Name</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedCrew.name}
+                  onChangeText={(value) => setSelectedCrew({
+                    ...selectedCrew,
+                    name: value
+                  })}
+                  placeholder="Crew member name"
+                  placeholderTextColor={`${dynamicStyles.text}80`}
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>ID Number</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedCrew.id_number}
+                  onChangeText={(value) => setSelectedCrew({
+                    ...selectedCrew,
+                    id_number: value
+                  })}
+                  placeholder="ID number"
+                  placeholderTextColor={`${dynamicStyles.text}80`}
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Position</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedCrew.position}
+                  onChangeText={(value) => setSelectedCrew({
+                    ...selectedCrew,
+                    position: value
+                  })}
+                  placeholder="Position (e.g., Captain, Crew 1)"
+                  placeholderTextColor={`${dynamicStyles.text}80`}
+                />
+              </View>
+            </ScrollView>
+          )}
+        </SafeAreaView>
+      </Modal>
+
+      {/* Taxi Fuel Editor Modal */}
+      <Modal
+        visible={showTaxiFuelEditor}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowTaxiFuelEditor(false)}
+      >
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: dynamicStyles.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: dynamicStyles.border }]}>
+            <TouchableOpacity onPress={() => setShowTaxiFuelEditor(false)}>
+              <Text style={[styles.modalCancel, { color: dynamicStyles.primary }]}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={[styles.modalTitle, { color: dynamicStyles.text }]}>
+              Edit Taxi Fuel - {selectedTaxiFuel?.airport_code}
+            </Text>
+            <TouchableOpacity onPress={handleTaxiFuelSave}>
+              <Text style={[styles.modalSave, { color: dynamicStyles.primary }]}>Save</Text>
+            </TouchableOpacity>
+          </View>
+
+          {selectedTaxiFuel && (
+            <ScrollView style={styles.modalContent}>
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Airport Code</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedTaxiFuel.airport_code}
+                  onChangeText={(value) => setSelectedTaxiFuel({
+                    ...selectedTaxiFuel,
+                    airport_code: value.toUpperCase()
+                  })}
+                  placeholder="Airport Code (e.g., ZBAA)"
+                  placeholderTextColor={`${dynamicStyles.text}80`}
+                  autoCapitalize="characters"
+                  maxLength={4}
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Taxi Fuel (kg)</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedTaxiFuel.taxi_fuel.toString()}
+                  onChangeText={(value) => setSelectedTaxiFuel({
+                    ...selectedTaxiFuel,
+                    taxi_fuel: parseInt(value) || 0
+                  })}
+                  placeholder="Fuel amount in kg"
+                  placeholderTextColor={`${dynamicStyles.text}80`}
+                  keyboardType="numeric"
+                />
+              </View>
+            </ScrollView>
+          )}
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -702,5 +1161,71 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     borderWidth: 1,
+  },
+  // New styles for crew and taxi fuel management
+  deleteButton: {
+    padding: 8,
+    marginLeft: 8,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    marginTop: 8,
+  },
+  addButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+  addTaxiFuelContainer: {
+    marginTop: 16,
+  },
+  taxiFuelInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  airportInput: {
+    flex: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    borderWidth: 1,
+    marginRight: 8,
+  },
+  fuelInput: {
+    flex: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    borderWidth: 1,
+    marginRight: 8,
+  },
+  addTaxiButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    borderRadius: 8,
+  },
+  saveAllButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
   },
 });

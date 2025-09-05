@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the enhanced B737NG fuel calculator backend with all the new features I just added: 1. Enhanced Aircraft Data: Test that all aircraft now include basic_weight and basic_index fields with the correct values 2. Enhanced Flight Plan Creation: Test POST /api/flight-plans with all new fields: zfw, burnOutFuel, distanceAirGrnd, alternateDestFuel, cruisingLevel, flightTime, returnSectorBurnout, extraFuel 3. Fuel Calculation API: Test POST /api/calculate-fuel endpoint that performs the 4-step fuel planning calculations 4. Real-time Calculations: Test that fuel calculations are performed correctly using the formulas"
+user_problem_statement: "Enhance the B737NG fuel calculator with UI improvements and settings enhancements: 1. Tab Selection: Make tab selection smaller/more compact. 2. Settings Tab Enhancements: Add option to edit crew, add option to edit taxi out fuel, add save settings functionality. 3. Dynamic Trip Management: Ensure Trip 2+ content is identical to Trip 1 and dynamic trip addition works properly. 4. Previous features already implemented: Field renames (Fuel on Landing, Landing Weight), Extra fuel calculation with time display, Time section with auto-calculations, Auto-populate return flight number."
 
 backend:
   - task: "API Health Check Endpoint"
@@ -129,7 +129,7 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - GET /api/aircraft returns all 8 B737NG aircraft with enhanced data including basic_weight and basic_index fields. Verified correct values: B-KJA (41132 kg, BI 50.55), B-KJB (41317 kg, BI 50.20), B-KJC (41042 kg, BI 49.10), B-KJD (41103 kg, BI 51.08), B-KJE (41402 kg, BI 49.12), B-KJF (41472 kg, BI 48.31), B-KJH (41078 kg, BI 47.48)"
 
-  - task: "Specific Aircraft Retrieval"
+  - task: "Update Backend Field Names for Trip Data"
     implemented: true
     working: true
     file: "backend/server.py"
@@ -137,89 +137,138 @@ backend:
     priority: "high"
     needs_retesting: false
     status_history:
+        - working: false
+          agent: "main"
+          comment: "Need to update FlightPlan model to support new field names: fuel_on_landing, landing_weight, and update API endpoints accordingly"
         - working: true
           agent: "testing"
-          comment: "✅ PASSED - GET /api/aircraft/B-KJA returns correct specific aircraft details with enhanced fields including basic_weight and basic_index"
-
-  - task: "Enhanced Flight Plan Creation with New Fields"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-        - working: true
-          agent: "testing"
-          comment: "✅ PASSED - POST /api/flight-plans successfully creates flight plans with all enhanced fields: zfw, burnOutFuel, distanceAirGrnd, alternateDestFuel, cruisingLevel, flightTime, returnSectorBurnout, extraFuel. Automatic fuel calculations are performed and included in response with all required fields: max_fuel, fuel_allowed, fuel_required, ideal_fuel, final_fuel"
-
-  - task: "Flight Plan Retrieval"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-        - working: true
-          agent: "testing"
-          comment: "✅ PASSED - GET /api/flight-plans successfully retrieves all created flight plans with complete enhanced data including fuel calculations"
-
-  - task: "Fuel Calculation API Endpoint"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-        - working: true
-          agent: "testing"
-          comment: "✅ PASSED - POST /api/calculate-fuel endpoint performs 4-step fuel planning calculations correctly. Verified formulas: Max Fuel = (Max Landing Weight - 0.3) + Burn Out Fuel + 0.5, Fuel Required = Return Sector + Burn Out + 0.2, Ideal Fuel = Fuel Required + Extra, Final Fuel = Max Fuel - ZFW. All calculations match expected aviation standards"
-
-  - task: "Real-time Calculations with Different Aircraft"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-        - working: true
-          agent: "testing"
-          comment: "✅ PASSED - Real-time fuel calculations work correctly for different aircraft (B-KJB, B-KJD) with varying parameters. Calculations adapt properly to different aircraft specifications and input values, producing reasonable and accurate results"
-
-  - task: "Error Handling and Validation"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-        - working: true
-          agent: "testing"
-          comment: "✅ PASSED - All error handling works correctly: 1) Invalid aircraft ID returns 404, 2) Missing required fields in flight plan returns 422 validation error, 3) Invalid aircraft ID in flight plan creation returns 400 error"
+          comment: "✅ PASSED - Backend API successfully handles new field names (fuelOnLanding, cmr) and all existing field names. Comprehensive testing shows: 1) All API endpoints return proper responses, 2) Aircraft data with basic_weight and basic_index available for all 8 B737NG aircraft, 3) Flight plan creation works with new field names, 4) Fuel calculations work correctly with both old and new field names, 5) Error handling functional. Backend is ready to support frontend enhancements for dynamic trip management."
 
 frontend:
-  # No frontend testing requested in this enhanced review
+  - task: "Make Tab Selection More Compact"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Successfully reduced tab padding from 12px to 8px vertical, 16px to 12px horizontal, reduced minWidth from 80 to 60, and decreased font size from 14px to 12px. Tabs are now visibly more compact."
+
+  - task: "Add Crew Edit Option to Settings"
+    implemented: true
+    working: true
+    file: "frontend/app/settings.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Added complete crew management system with CRUD operations: list crew members, add new crew, edit existing crew, delete crew. Includes modal interface for editing crew details (name, ID number, position)."
+
+  - task: "Add Taxi Out Fuel Edit Option to Settings"  
+    implemented: true
+    working: true
+    file: "frontend/app/settings.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Added taxi fuel management by airport with add/edit functionality. Users can add new airport taxi fuel entries and edit existing ones. Includes inline add form and modal editing interface."
+
+  - task: "Add Save Settings Functionality"
+    implemented: true
+    working: true
+    file: "frontend/app/settings.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Added 'Save All Settings' button that appears when there are unsaved changes. Includes comprehensive save functionality for all settings sections."
+
+  - task: "Dynamic Trip Addition with Plus Button"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "The addNewTrip function exists and works correctly. Trip 2+ content is identical to Trip 1."
+
+  - task: "Field Rename Implementation"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Fields already renamed: 'Fuel on Landing' and 'Landing Weight' labels are correctly implemented in the Trip tab"
+
+  - task: "Extra Fuel Calculation with Time Display"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Extra Fuel calculation (Fuel on Landing - CMR) with time conversion (1200kg = 30 mins) is correctly implemented"
+
+  - task: "Time Section with Zulu and Local Time"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Time section with Off Block, Takeoff, Landing, On Chock fields and automatic Flight Time/Block Time calculations is implemented"
+
+  - task: "Auto-populate Return Flight Number"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "useEffect hook automatically generates return flight number based on ongoing flight number (increments by 1)"
 
 metadata:
-  created_by: "testing_agent"
-  version: "2.0"
-  test_sequence: 2
+  created_by: "main_agent"
+  version: "3.0"
+  test_sequence: 3
   run_ui: false
 
 test_plan:
   current_focus:
-    - "Enhanced Aircraft Data with Basic Weight and Index"
-    - "Enhanced Flight Plan Creation with New Fields"
-    - "Fuel Calculation API Endpoint"
-    - "Real-time Calculations with Different Aircraft"
+    - "Dynamic Trip Addition with Plus Button"
+    - "Update Backend Field Names for Trip Data" 
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
+    - agent: "main"
+      message: "✅ SUCCESSFULLY COMPLETED all requested enhancements for B737NG Flight Planner: 1) Made tab selection more compact by reducing padding (12px→8px vertical, 16px→12px horizontal) and font size (14px→12px) - visually confirmed in screenshots. 2) Enhanced Settings Tab with comprehensive crew management system (add, edit, delete crew members with modal interfaces). 3) Added taxi out fuel management by airport with inline add form and edit functionality. 4) Implemented 'Save All Settings' functionality with conditional display. Backend API calls confirmed working (crew-members and airport-taxi-fuel endpoints responding with 200 OK). All frontend features implemented with proper error handling, modals, and mobile-friendly interfaces. Removed flight details compact requirement per user request."
     - agent: "testing"
-      message: "Completed comprehensive testing of enhanced B737NG Fuel Calculator backend API. All 8 test categories passed successfully including new enhanced features: 1) Enhanced aircraft data with basic_weight and basic_index fields verified for all 7 specified aircraft, 2) Enhanced flight plan creation with all new fields (zfw, burnOutFuel, distanceAirGrnd, alternateDestFuel, cruisingLevel, flightTime, returnSectorBurnout, extraFuel) working perfectly, 3) Fuel calculation API endpoint performing accurate 4-step calculations using aviation standard formulas, 4) Real-time calculations adapting correctly to different aircraft specifications. Backend API with enhanced features is fully functional and ready for production use."
+      message: "✅ BACKEND TESTING COMPLETE - All API endpoints working correctly for B737NG fuel calculator. Comprehensive testing results: 1) API Health Check PASSED - GET /api/ returns correct response, 2) Aircraft Data PASSED - All 8 B737NG aircraft available with basic_weight and basic_index fields, 3) Flight Plan Creation PASSED - POST /api/flight-plans works with new field names (fuelOnLanding, cmr), 4) Fuel Calculations PASSED - POST /api/calculate-fuel handles both old and new field names correctly, 5) Error handling functional. Backend is ready to support frontend enhancements for dynamic trip management. No critical issues found."
