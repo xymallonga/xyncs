@@ -127,6 +127,7 @@ class FlightPlan(BaseModel):
 
 class FlightPlanCreate(BaseModel):
     aircraftId: str
+    aircraftRegistration: str = ""
     flightNumber: str = ""
     from_airport: str = Field(alias="from")
     to_airport: str = Field(alias="to")
