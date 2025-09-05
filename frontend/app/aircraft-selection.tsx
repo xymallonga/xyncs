@@ -55,41 +55,40 @@ export default function AircraftSelection() {
         <View style={styles.headerSpacer} />
       </View>
 
-      <View style={styles.container}>
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={styles.subtitle}>Choose your B737NG aircraft</Text>
         
-        <View style={styles.dropdownContainer}>
-          <Text style={styles.label}>Aircraft</Text>
-          <View style={styles.pickerWrapper}>
-            <Picker
-              selectedValue={selectedAircraft}
-              onValueChange={(itemValue) => setSelectedAircraft(itemValue)}
-              style={styles.picker}
-              dropdownIconColor="#60a5fa"
+        <View style={styles.listContainer}>
+          {aircraftList.map((aircraftId) => (
+            <TouchableOpacity
+              key={aircraftId}
+              style={[
+                styles.aircraftItem,
+                selectedAircraft === aircraftId && styles.aircraftItemSelected
+              ]}
+              onPress={() => setSelectedAircraft(aircraftId)}
+              activeOpacity={0.7}
             >
-              <Picker.Item label="Select Aircraft..." value="" color="#64748b" />
-              {aircraftList.map((aircraftId) => (
-                <Picker.Item 
-                  key={aircraftId} 
-                  label={aircraftId} 
-                  value={aircraftId} 
-                  color="#fff"
+              <View style={styles.aircraftItemContent}>
+                <Ionicons 
+                  name="airplane" 
+                  size={24} 
+                  color={selectedAircraft === aircraftId ? '#3b82f6' : '#60a5fa'} 
                 />
-              ))}
-            </Picker>
-          </View>
+                <Text style={[
+                  styles.aircraftItemText,
+                  selectedAircraft === aircraftId && styles.aircraftItemTextSelected
+                ]}>
+                  {aircraftId}
+                </Text>
+                {selectedAircraft === aircraftId && (
+                  <Ionicons name="checkmark-circle" size={24} color="#10b981" />
+                )}
+              </View>
+            </TouchableOpacity>
+          ))}
         </View>
-
-        {selectedAircraft && (
-          <View style={styles.selectedContainer}>
-            <View style={styles.selectedIndicator}>
-              <Ionicons name="airplane" size={32} color="#3b82f6" />
-              <Text style={styles.selectedText}>Selected: {selectedAircraft}</Text>
-              <Ionicons name="checkmark-circle" size={24} color="#10b981" />
-            </View>
-          </View>
-        )}
-      </View>
+      </ScrollView>
 
       {selectedAircraft && (
         <View style={styles.bottomContainer}>
