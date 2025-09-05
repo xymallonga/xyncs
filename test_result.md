@@ -333,8 +333,12 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Dynamic Trip Addition with Plus Button"
-    - "Update Backend Field Names for Trip Data" 
+    - "Move Settings Button to Homepage Bottom"
+    - "Settings Database Collapsible Sections" 
+    - "Settings Save Button Implementation"
+    - "Aircraft Selection Compact List"
+    - "Compact Tab Design"
+    - "Flight Details Vertical Split Boxes"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
