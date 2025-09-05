@@ -1447,7 +1447,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     color: '#94a3b8',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '500',
   },
   activeTabText: {
