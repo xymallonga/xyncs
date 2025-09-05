@@ -1433,14 +1433,14 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   tab: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     alignItems: 'center',
     borderRadius: 6,
     marginHorizontal: 1,
     flexDirection: 'row',
     justifyContent: 'center',
-    minWidth: 60,
+    minWidth: 50,
   },
   activeTab: {
     backgroundColor: '#3b82f6',
