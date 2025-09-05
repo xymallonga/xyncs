@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Enhance the B737NG fuel calculator with UI improvements and settings enhancements: 1. Tab Selection: Make tab selection smaller/more compact. 2. Settings Tab Enhancements: Add option to edit crew, add option to edit taxi out fuel, add save settings functionality. 3. Dynamic Trip Management: Ensure Trip 2+ content is identical to Trip 1 and dynamic trip addition works properly. 4. Previous features already implemented: Field renames (Fuel on Landing, Landing Weight), Extra fuel calculation with time display, Time section with auto-calculations, Auto-populate return flight number."
+user_problem_statement: "Implement UI/UX improvements for B737NG fuel calculator: 1. Move settings button to bottom of homepage 2. Make database selections in settings into collapsible hide-out tabs with save button at end 3. Use compact list instead of dropdown for aircraft selection 4. Make tabs compact (prebrief, fuel planning, trip 1, trip 2) 5. Update Flight Details section with vertical split boxes for ongoing and return trips 6. Enable manual time input in trip tabs"
 
 backend:
   - task: "API Health Check Endpoint"
