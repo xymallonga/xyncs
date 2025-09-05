@@ -190,5 +190,23 @@ const styles = StyleSheet.create({
     color: '#64748b',
     fontSize: 14,
     textAlign: 'center',
+    marginBottom: 16,
+  },
+  bottomSettingsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(96, 165, 250, 0.1)',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#60a5fa',
+  },
+  bottomSettingsText: {
+    color: '#60a5fa',
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 8,
   },
 });
