@@ -1702,12 +1702,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  compactFlightDetails: {
+  flightDetailsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 16,
+  },
+  tripBox: {
+    flex: 1,
     backgroundColor: '#0f172a',
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#334155',
+    marginHorizontal: 4,
+  },
+  tripBoxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#334155',
+  },
+  tripBoxTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#e2e8f0',
+    marginLeft: 8,
   },
   noteContainer: {
     backgroundColor: '#fbbf24',
