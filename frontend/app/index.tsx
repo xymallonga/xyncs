@@ -81,6 +81,16 @@ export default function Index() {
         <Text style={styles.footer}>
           Aircraft B-KJA through B-KJH supported
         </Text>
+
+        {/* Settings Button at Bottom */}
+        <TouchableOpacity 
+          style={styles.bottomSettingsButton}
+          onPress={handleSettings}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="settings" size={20} color="#60a5fa" />
+          <Text style={styles.bottomSettingsText}>Settings</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
