@@ -320,15 +320,15 @@ def calculate_end_of_duty(check_in_time: str, flight_time: str) -> str:
         return ""
 
 def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> dict:
-    """Calculate fuel planning based on the provided formulas"""
+    """Calculate fuel planning based on the provided formulas - ALL VALUES IN KGS"""
     calculations = {}
     
     try:
-        # Get aircraft data
-        max_landing_weight = aircraft["max_landing_weight"] / 1000  # Convert to tons for calculation
-        max_zero_fuel_weight = aircraft["max_zero_fuel_weight"] / 1000
+        # Get aircraft data (keep in kg)
+        max_landing_weight = aircraft["max_landing_weight"]  # Keep in kg
+        max_zero_fuel_weight = aircraft["max_zero_fuel_weight"]  # Keep in kg
         
-        # Parse input values (handle empty strings)
+        # Parse input values (handle empty strings) - all in kg
         trip_fuel = float(flight_data.tripFuel) if flight_data.tripFuel else 0
         zfw = float(flight_data.zfw) if flight_data.zfw else 0
         estimate_zfw = float(flight_data.estimateZfw) if flight_data.estimateZfw else 0
@@ -338,48 +338,49 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
         current_fuel = float(flight_data.currentFuel) if flight_data.currentFuel else 0
         cmr = float(flight_data.cmr) if flight_data.cmr else 0
         
-        # Round max landing weight to 1 decimal place (e.g., 66.0)
-        max_landing_rounded = round(max_landing_weight, 1)
+        # Round max landing weight to nearest 100 (e.g., 66,360 -> 66,000)
+        max_landing_rounded = round(max_landing_weight / 1000) * 1000
         calculations["max_landing_weight"] = max_landing_rounded
         
-        # 1. Max Fuel = (Maximum landing weight - 0.3) + (Trip fuel + 0.5)
-        max_fuel = (max_landing_rounded - 0.3) + (trip_fuel + 0.5)
-        calculations["max_fuel"] = round(max_fuel, 1)
+        # 1. Max Fuel = (Maximum landing weight - 300) + (Trip fuel + 500) in kg
+        max_fuel = (max_landing_rounded - 300) + (trip_fuel + 500)
+        calculations["max_fuel"] = round(max_fuel)
         
         # 2. Fuel Allowed = Max fuel - Estimate ZFW
         if estimate_zfw > 0:
-            fuel_allowed = max_fuel - (estimate_zfw / 1000)  # Convert to tons
+            fuel_allowed = max_fuel - estimate_zfw
         else:
             fuel_allowed = max_fuel - max_zero_fuel_weight
-        calculations["fuel_allowed"] = round(fuel_allowed, 1)
+        calculations["fuel_allowed"] = round(fuel_allowed)
         
-        # 3. Ideal Fuel = Trip fuel 2 + (Trip fuel 1 + 0.2) + Extra Fuel
-        ideal_fuel = trip2_fuel + (trip_fuel + 0.2) + extra_fuel
-        calculations["ideal_fuel"] = round(ideal_fuel, 1)
+        # 3. Ideal Fuel = Trip fuel 2 + (Trip fuel 1 + 200) + Extra Fuel
+        ideal_fuel = trip2_fuel + (trip_fuel + 200) + extra_fuel
+        calculations["ideal_fuel"] = round(ideal_fuel)
         
         # 4. Final Fuel = Max Fuel - Final ZFW
         if final_zfw > 0:
-            final_fuel = max_fuel - (final_zfw / 1000)
+            final_fuel = max_fuel - final_zfw
         else:
             final_fuel = max_fuel - max_zero_fuel_weight
-        calculations["final_fuel"] = round(final_fuel, 1)
+        calculations["final_fuel"] = round(final_fuel)
         
         # Trip calculations
         if current_fuel > 0 and final_zfw > 0:
-            landing_fuel = (final_zfw / 1000) + (current_fuel / 1000)  # Convert to tons
-            calculations["landing_fuel"] = round(landing_fuel, 1)
+            landing_fuel = final_zfw + current_fuel
+            calculations["landing_fuel"] = round(landing_fuel)
             
             if cmr > 0:
-                extra_fuel_time = landing_fuel - (cmr / 1000)  # Convert to tons
-                calculations["extra_fuel_time"] = round(extra_fuel_time, 1)
+                extra_fuel_time = landing_fuel - cmr
+                calculations["extra_fuel_time"] = round(extra_fuel_time)
                 # Convert to time (1.2kg = 30 mins)
-                extra_time_minutes = (extra_fuel_time * 1000) / 1.2 * 30
-                hours = int(extra_time_minutes // 60)
-                minutes = int(extra_time_minutes % 60)
-                calculations["extra_time"] = f"{hours:02d}:{minutes:02d}"
+                if extra_fuel_time > 0:
+                    extra_time_minutes = (extra_fuel_time / 1.2) * 30
+                    hours = int(extra_time_minutes // 60)
+                    minutes = int(extra_time_minutes % 60)
+                    calculations["extra_time"] = f"{hours:02d}:{minutes:02d}"
         
         # Additional calculations for display
-        calculations["max_zero_fuel_weight"] = round(max_zero_fuel_weight, 1)
+        calculations["max_zero_fuel_weight"] = max_zero_fuel_weight
         
     except (ValueError, TypeError) as e:
         # If any calculation fails, return empty calculations
@@ -388,8 +389,8 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
             "fuel_allowed": 0,
             "ideal_fuel": 0,
             "final_fuel": 0,
-            "max_landing_weight": round(max_landing_weight, 1),
-            "max_zero_fuel_weight": round(max_zero_fuel_weight, 1),
+            "max_landing_weight": max_landing_weight,
+            "max_zero_fuel_weight": max_zero_fuel_weight,
             "error": str(e)
         }
     
@@ -397,6 +398,8 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
 
 def get_airport_taxi_fuel(airport_code: str) -> int:
     """Get taxi fuel for a specific airport"""
+    if not airport_code:
+        return 0
     for airport in airport_taxi_fuel_data:
         if airport["airport_code"] == airport_code.upper():
             return airport["taxi_fuel"]
@@ -435,7 +438,7 @@ async def get_aircraft_by_id(aircraft_id: str):
 
 # Database endpoints
 @api_router.get("/airport-taxi-fuel")
-async def get_airport_taxi_fuel():
+async def get_airport_taxi_fuel_all():
     """Get all airport taxi fuel data"""
     return airport_taxi_fuel_data
 
@@ -500,6 +503,7 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
     # Create flight plan object
     flight_plan = FlightPlan(
         aircraft_id=flight_plan_data.aircraftId,
+        aircraft_registration=flight_plan_data.aircraftRegistration,
         flight_number=flight_plan_data.flightNumber,
         from_airport=flight_plan_data.from_airport,
         to_airport=flight_plan_data.to_airport,

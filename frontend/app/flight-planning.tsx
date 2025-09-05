@@ -18,6 +18,7 @@ import { Picker } from '@react-native-picker/picker';
 
 interface FlightPlan {
   aircraftId: string;
+  aircraftRegistration: string;
   flightNumber: string;
   from: string;
   to: string;
@@ -93,6 +94,7 @@ export default function FlightPlanning() {
   
   const [flightPlan, setFlightPlan] = useState<FlightPlan>({
     aircraftId: aircraftId as string || '',
+    aircraftRegistration: '',
     flightNumber: '',
     from: '',
     to: '',
@@ -239,6 +241,7 @@ export default function FlightPlanning() {
           onPress: () => {
             setFlightPlan({
               aircraftId: aircraftId as string || '',
+              aircraftRegistration: '',
               flightNumber: '',
               from: '',
               to: '',
@@ -611,7 +614,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Maximum Landing Weight</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {aircraftData ? (aircraftData.max_landing_weight / 1000).toFixed(1) : '--.-'} tons
+                {aircraftData ? aircraftData.max_landing_weight.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -622,7 +625,7 @@ export default function FlightPlanning() {
               style={styles.input}
               value={flightPlan.tripFuel}
               onChangeText={(value) => handleInputChange('tripFuel', value)}
-              placeholder="Trip fuel in tons"
+              placeholder="Trip fuel in kg"
               placeholderTextColor="#64748b"
               keyboardType="numeric"
             />
@@ -630,10 +633,10 @@ export default function FlightPlanning() {
         </View>
 
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Max Fuel (MLW - 0.3 + Trip Fuel + 0.5)</Text>
+          <Text style={styles.label}>Max Fuel (MLW - 300kg + Trip Fuel + 500kg)</Text>
           <View style={styles.readOnlyInput}>
             <Text style={styles.readOnlyText}>
-              {fuelCalculations ? fuelCalculations.max_fuel.toFixed(1) : '--.-'} tons
+              {fuelCalculations ? fuelCalculations.max_fuel.toLocaleString() : '--,---'} kg
             </Text>
           </View>
         </View>
@@ -648,7 +651,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Max Fuel</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {fuelCalculations ? fuelCalculations.max_fuel.toFixed(1) : '--.-'} tons
+                {fuelCalculations ? fuelCalculations.max_fuel.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -670,7 +673,7 @@ export default function FlightPlanning() {
           <Text style={styles.label}>Fuel Allowed (Max Fuel - Estimate ZFW)</Text>
           <View style={styles.readOnlyInput}>
             <Text style={styles.readOnlyText}>
-              {fuelCalculations ? fuelCalculations.fuel_allowed.toFixed(1) : '--.-'} tons
+              {fuelCalculations ? fuelCalculations.fuel_allowed.toLocaleString() : '--,---'} kg
             </Text>
           </View>
         </View>
@@ -699,7 +702,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Trip Fuel 1</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {flightPlan.tripFuel || '--.-'} tons
+                {flightPlan.tripFuel || '--,---'} kg
               </Text>
             </View>
           </View>
@@ -718,10 +721,10 @@ export default function FlightPlanning() {
         </View>
 
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Ideal Fuel (Trip 2 + (Trip 1 + 0.2) + Extra)</Text>
+          <Text style={styles.label}>Ideal Fuel (Trip 2 + (Trip 1 + 200kg) + Extra)</Text>
           <View style={styles.readOnlyInput}>
             <Text style={styles.readOnlyText}>
-              {fuelCalculations ? fuelCalculations.ideal_fuel.toFixed(1) : '--.-'} tons
+              {fuelCalculations ? fuelCalculations.ideal_fuel.toLocaleString() : '--,---'} kg
             </Text>
           </View>
         </View>
@@ -736,7 +739,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Max Fuel</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {fuelCalculations ? fuelCalculations.max_fuel.toFixed(1) : '--.-'} tons
+                {fuelCalculations ? fuelCalculations.max_fuel.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -758,7 +761,7 @@ export default function FlightPlanning() {
           <Text style={styles.label}>Final Fuel (Max Fuel - Final ZFW)</Text>
           <View style={styles.readOnlyInput}>
             <Text style={styles.readOnlyText}>
-              {fuelCalculations ? fuelCalculations.final_fuel.toFixed(1) : '--.-'} tons
+              {fuelCalculations ? fuelCalculations.final_fuel.toLocaleString() : '--,---'} kg
             </Text>
           </View>
         </View>
@@ -768,6 +771,18 @@ export default function FlightPlanning() {
 
   const renderTrip1Tab = () => (
     <View style={styles.tabContent}>
+      <View style={styles.formGroup}>
+        <Text style={styles.label}>Aircraft Registration No.</Text>
+        <TextInput
+          style={styles.input}
+          value={flightPlan.aircraftRegistration}
+          onChangeText={(value) => handleInputChange('aircraftRegistration', value)}
+          placeholder="Aircraft registration"
+          placeholderTextColor="#64748b"
+          autoCapitalize="characters"
+        />
+      </View>
+
       <View style={styles.formGroup}>
         <Text style={styles.label}>Flight No.</Text>
         <TextInput
@@ -787,7 +802,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Ramp Weight</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {aircraftData ? (aircraftData.max_ramp_weight / 1000).toFixed(1) : '--.-'} tons
+                {aircraftData ? aircraftData.max_ramp_weight.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -796,7 +811,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>M T/Off Weight</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {aircraftData ? (aircraftData.max_takeoff_weight / 1000).toFixed(1) : '--.-'} tons
+                {aircraftData ? aircraftData.max_takeoff_weight.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -805,7 +820,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>LDG Weight</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {aircraftData ? (aircraftData.max_landing_weight / 1000).toFixed(1) : '--.-'} tons
+                {aircraftData ? aircraftData.max_landing_weight.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -898,7 +913,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Final ZFW</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {flightPlan.finalZfw ? (parseFloat(flightPlan.finalZfw) / 1000).toFixed(1) : '--.-'} tons
+                {flightPlan.finalZfw ? parseFloat(flightPlan.finalZfw).toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -933,7 +948,7 @@ export default function FlightPlanning() {
             <Text style={styles.label}>Landing Fuel</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {fuelCalculations && fuelCalculations.landing_fuel ? fuelCalculations.landing_fuel.toFixed(1) : '--.-'} tons
+                {fuelCalculations && fuelCalculations.landing_fuel ? fuelCalculations.landing_fuel.toLocaleString() : '--,---'} kg
               </Text>
             </View>
           </View>
@@ -944,7 +959,7 @@ export default function FlightPlanning() {
           <View style={styles.readOnlyInput}>
             <Text style={styles.readOnlyText}>
               {fuelCalculations && fuelCalculations.extra_fuel_time ? 
-                `${fuelCalculations.extra_fuel_time.toFixed(1)} tons (${fuelCalculations.extra_time || '--:--'})` : '--.- tons (--:--)'}
+                `${fuelCalculations.extra_fuel_time.toLocaleString()} kg (${fuelCalculations.extra_time || '--:--'})` : '--,--- kg (--:--)'}
             </Text>
           </View>
         </View>
