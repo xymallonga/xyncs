@@ -101,19 +101,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1a365d',
   },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-  },
-  topSpacer: {
-    width: 32,
-  },
-  settingsButton: {
-    padding: 8,
-  },
   container: {
     flex: 1,
     paddingHorizontal: 24,
