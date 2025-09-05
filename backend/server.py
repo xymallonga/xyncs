@@ -35,10 +35,27 @@ class StatusCheck(BaseModel):
 class StatusCheckCreate(BaseModel):
     client_name: str
 
+# Settings Models
+class AppSettings(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    flight_prefix: str = "HGB"
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class AppSettingsUpdate(BaseModel):
+    flightPrefix: str
+
 # Aircraft Models
 class Aircraft(BaseModel):
     id: str
     name: str
+    max_ramp_weight: int
+    max_takeoff_weight: int
+    max_landing_weight: int
+    max_zero_fuel_weight: int
+    basic_weight: int
+    basic_index: float
+
+class AircraftUpdate(BaseModel):
     max_ramp_weight: int
     max_takeoff_weight: int
     max_landing_weight: int
@@ -99,6 +116,18 @@ class FlightPlan(BaseModel):
     weather_from: str = ""
     weather_to: str = ""
     comments: str = ""
+    # Flight Details - Ongoing Trip
+    ongoing_flight_no: str = ""
+    ongoing_trip_fuel: str = ""
+    ongoing_flight_plan_fuel: str = ""
+    ongoing_cruising_level: str = ""
+    ongoing_flight_time: str = ""
+    # Flight Details - Return Trip
+    return_flight_no: str = ""
+    return_trip_fuel: str = ""
+    return_flight_plan_fuel: str = ""
+    return_cruising_level: str = ""
+    return_flight_time: str = ""
     # Fuel Planning
     zfw: str = ""
     trip_fuel: str = ""
@@ -111,17 +140,21 @@ class FlightPlan(BaseModel):
     extra_fuel: str = ""
     # Trip specific
     outgoing_flight_no: str = ""
-    return_flight_no: str = ""
     trip2_fuel: str = ""
     estimate_zfw: str = ""
     final_zfw: str = ""
     current_fuel: str = ""
     cmr: str = ""
-    # T/O Speeds
+    # T/O Speeds and Settings
     v1: str = ""
     vr: str = ""
     v2: str = ""
+    nadp1: bool = False
+    nadp2: bool = False
+    eo_alt: str = ""
     airport_special_notes: str = ""
+    trip1_comments: str = ""
+    trip2_comments: str = ""
     fuel_calculations: dict = {}
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -149,6 +182,18 @@ class FlightPlanCreate(BaseModel):
     weatherFrom: str = ""
     weatherTo: str = ""
     comments: str = ""
+    # Flight Details
+    ongoingFlightNo: str = ""
+    ongoingTripFuel: str = ""
+    ongoingFlightPlanFuel: str = ""
+    ongoingCruisingLevel: str = ""
+    ongoingFlightTime: str = ""
+    returnFlightNo: str = ""
+    returnTripFuel: str = ""
+    returnFlightPlanFuel: str = ""
+    returnCruisingLevel: str = ""
+    returnFlightTime: str = ""
+    # Fuel Planning
     zfw: str = ""
     tripFuel: str = ""
     distanceAir: str = ""
@@ -159,7 +204,6 @@ class FlightPlanCreate(BaseModel):
     flightTime: str = ""
     extraFuel: str = ""
     outgoingFlightNo: str = ""
-    returnFlightNo: str = ""
     trip2Fuel: str = ""
     estimateZfw: str = ""
     finalZfw: str = ""
@@ -168,7 +212,12 @@ class FlightPlanCreate(BaseModel):
     v1: str = ""
     vr: str = ""
     v2: str = ""
+    nadp1: bool = False
+    nadp2: bool = False
+    eoAlt: str = ""
     airportSpecialNotes: str = ""
+    trip1Comments: str = ""
+    trip2Comments: str = ""
 
 # Aircraft data from the document with basic weight and index
 aircraft_data = [
@@ -254,30 +303,30 @@ aircraft_data = [
     },
 ]
 
-# Airport Taxi Fuel Database
+# Airport Taxi Fuel Database with IATA and ICAO codes
 airport_taxi_fuel_data = [
-    {"airport_code": "BKK", "taxi_fuel": 250},
-    {"airport_code": "DAT", "taxi_fuel": 200},
-    {"airport_code": "DYG", "taxi_fuel": 200},
-    {"airport_code": "HKG", "taxi_fuel": 350},
-    {"airport_code": "HSN", "taxi_fuel": 200},
-    {"airport_code": "KIX", "taxi_fuel": 450},
-    {"airport_code": "KWL", "taxi_fuel": 200},
-    {"airport_code": "MNL", "taxi_fuel": 375},
-    {"airport_code": "NRT", "taxi_fuel": 425},
-    {"airport_code": "SDJ", "taxi_fuel": 200},
-    {"airport_code": "TKS", "taxi_fuel": 200},
-    {"airport_code": "TPE", "taxi_fuel": 475},
-    {"airport_code": "TXN", "taxi_fuel": 200},
-    {"airport_code": "YGJ", "taxi_fuel": 200},
-    {"airport_code": "YIH", "taxi_fuel": 200},
-    {"airport_code": "CAN", "taxi_fuel": 400},
-    {"airport_code": "DNH", "taxi_fuel": 400},
-    {"airport_code": "JJN", "taxi_fuel": 400},
-    {"airport_code": "PQC", "taxi_fuel": 400},
-    {"airport_code": "ROR", "taxi_fuel": 400},
-    {"airport_code": "SZX", "taxi_fuel": 400},
-    {"airport_code": "XUZ", "taxi_fuel": 400},
+    {"airport_code": "BKK", "iata_code": "BKK", "icao_code": "VTBS", "taxi_fuel": 250},
+    {"airport_code": "DAT", "iata_code": "DAT", "icao_code": "VVDN", "taxi_fuel": 200},
+    {"airport_code": "DYG", "iata_code": "DYG", "icao_code": "VVDN", "taxi_fuel": 200},
+    {"airport_code": "HKG", "iata_code": "HKG", "icao_code": "VHHH", "taxi_fuel": 350},
+    {"airport_code": "HSN", "iata_code": "HSN", "icao_code": "VVHS", "taxi_fuel": 200},
+    {"airport_code": "KIX", "iata_code": "KIX", "icao_code": "RJBB", "taxi_fuel": 450},
+    {"airport_code": "KWL", "iata_code": "KWL", "icao_code": "ZGKL", "taxi_fuel": 200},
+    {"airport_code": "MNL", "iata_code": "MNL", "icao_code": "RPLL", "taxi_fuel": 375},
+    {"airport_code": "NRT", "iata_code": "NRT", "icao_code": "RJAA", "taxi_fuel": 425},
+    {"airport_code": "SDJ", "iata_code": "SDJ", "icao_code": "RJNS", "taxi_fuel": 200},
+    {"airport_code": "TKS", "iata_code": "TKS", "icao_code": "RJBT", "taxi_fuel": 200},
+    {"airport_code": "TPE", "iata_code": "TPE", "icao_code": "RCTP", "taxi_fuel": 475},
+    {"airport_code": "TXN", "iata_code": "TXN", "icao_code": "RCNN", "taxi_fuel": 200},
+    {"airport_code": "YGJ", "iata_code": "YGJ", "icao_code": "ZYYJ", "taxi_fuel": 200},
+    {"airport_code": "YIH", "iata_code": "YIH", "icao_code": "ZHYC", "taxi_fuel": 200},
+    {"airport_code": "CAN", "iata_code": "CAN", "icao_code": "ZGGG", "taxi_fuel": 400},
+    {"airport_code": "DNH", "iata_code": "DNH", "icao_code": "ZUDN", "taxi_fuel": 400},
+    {"airport_code": "JJN", "iata_code": "JJN", "icao_code": "ZYJJ", "taxi_fuel": 400},
+    {"airport_code": "PQC", "iata_code": "PQC", "icao_code": "VVPQ", "taxi_fuel": 400},
+    {"airport_code": "ROR", "iata_code": "ROR", "icao_code": "PTRO", "taxi_fuel": 400},
+    {"airport_code": "SZX", "iata_code": "SZX", "icao_code": "ZGSZ", "taxi_fuel": 400},
+    {"airport_code": "XUZ", "iata_code": "XUZ", "icao_code": "ZUXY", "taxi_fuel": 400},
 ]
 
 # Flight Time Limitations Database (from the image)
@@ -397,11 +446,14 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
     return calculations
 
 def get_airport_taxi_fuel(airport_code: str) -> int:
-    """Get taxi fuel for a specific airport"""
+    """Get taxi fuel for a specific airport (supports both IATA and ICAO)"""
     if not airport_code:
         return 0
+    airport_code_upper = airport_code.upper()
     for airport in airport_taxi_fuel_data:
-        if airport["airport_code"] == airport_code.upper():
+        if (airport["airport_code"] == airport_code_upper or 
+            airport["iata_code"] == airport_code_upper or 
+            airport["icao_code"] == airport_code_upper):
             return airport["taxi_fuel"]
     return 0
 
@@ -422,6 +474,35 @@ async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
 
+# Settings endpoints
+@api_router.get("/settings")
+async def get_settings():
+    """Get app settings"""
+    settings = await db.settings.find_one()
+    if not settings:
+        # Create default settings
+        default_settings = AppSettings()
+        await db.settings.insert_one(default_settings.dict())
+        return default_settings
+    return AppSettings(**settings)
+
+@api_router.put("/settings")
+async def update_settings(settings_data: AppSettingsUpdate):
+    """Update app settings"""
+    settings_dict = {
+        "flight_prefix": settings_data.flightPrefix,
+        "updated_at": datetime.utcnow()
+    }
+    
+    result = await db.settings.update_one(
+        {},
+        {"$set": settings_dict},
+        upsert=True
+    )
+    
+    updated_settings = await db.settings.find_one()
+    return AppSettings(**updated_settings)
+
 # Aircraft endpoints
 @api_router.get("/aircraft", response_model=List[Aircraft])
 async def get_aircraft():
@@ -436,6 +517,26 @@ async def get_aircraft_by_id(aircraft_id: str):
         raise HTTPException(status_code=404, detail="Aircraft not found")
     return Aircraft(**aircraft)
 
+@api_router.put("/aircraft/{aircraft_id}")
+async def update_aircraft(aircraft_id: str, aircraft_update: AircraftUpdate):
+    """Update aircraft specifications"""
+    # Find aircraft in the list
+    aircraft_index = next((i for i, a in enumerate(aircraft_data) if a["id"] == aircraft_id), None)
+    if aircraft_index is None:
+        raise HTTPException(status_code=404, detail="Aircraft not found")
+    
+    # Update aircraft data
+    aircraft_data[aircraft_index].update({
+        "max_ramp_weight": aircraft_update.max_ramp_weight,
+        "max_takeoff_weight": aircraft_update.max_takeoff_weight,
+        "max_landing_weight": aircraft_update.max_landing_weight,
+        "max_zero_fuel_weight": aircraft_update.max_zero_fuel_weight,
+        "basic_weight": aircraft_update.basic_weight,
+        "basic_index": aircraft_update.basic_index,
+    })
+    
+    return Aircraft(**aircraft_data[aircraft_index])
+
 # Database endpoints
 @api_router.get("/airport-taxi-fuel")
 async def get_airport_taxi_fuel_all():
@@ -444,11 +545,27 @@ async def get_airport_taxi_fuel_all():
 
 @api_router.get("/airport-taxi-fuel/{airport_code}")
 async def get_airport_taxi_fuel_by_code(airport_code: str):
-    """Get taxi fuel for specific airport"""
+    """Get taxi fuel for specific airport (supports IATA and ICAO)"""
     fuel = get_airport_taxi_fuel(airport_code)
     if fuel == 0:
         raise HTTPException(status_code=404, detail="Airport not found")
-    return {"airport_code": airport_code.upper(), "taxi_fuel": fuel}
+    
+    # Find the airport data
+    airport_code_upper = airport_code.upper()
+    airport_info = None
+    for airport in airport_taxi_fuel_data:
+        if (airport["airport_code"] == airport_code_upper or 
+            airport["iata_code"] == airport_code_upper or 
+            airport["icao_code"] == airport_code_upper):
+            airport_info = airport
+            break
+    
+    return {
+        "airport_code": airport_code.upper(), 
+        "iata_code": airport_info["iata_code"] if airport_info else "",
+        "icao_code": airport_info["icao_code"] if airport_info else "",
+        "taxi_fuel": fuel
+    }
 
 @api_router.get("/flight-time-limitations")
 async def get_flight_time_limitations():
@@ -525,6 +642,18 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
         weather_from=flight_plan_data.weatherFrom,
         weather_to=flight_plan_data.weatherTo,
         comments=flight_plan_data.comments,
+        # Flight Details
+        ongoing_flight_no=flight_plan_data.ongoingFlightNo,
+        ongoing_trip_fuel=flight_plan_data.ongoingTripFuel,
+        ongoing_flight_plan_fuel=flight_plan_data.ongoingFlightPlanFuel,
+        ongoing_cruising_level=flight_plan_data.ongoingCruisingLevel,
+        ongoing_flight_time=flight_plan_data.ongoingFlightTime,
+        return_flight_no=flight_plan_data.returnFlightNo,
+        return_trip_fuel=flight_plan_data.returnTripFuel,
+        return_flight_plan_fuel=flight_plan_data.returnFlightPlanFuel,
+        return_cruising_level=flight_plan_data.returnCruisingLevel,
+        return_flight_time=flight_plan_data.returnFlightTime,
+        # Fuel Planning
         zfw=flight_plan_data.zfw,
         trip_fuel=flight_plan_data.tripFuel,
         distance_air=flight_plan_data.distanceAir,
@@ -535,7 +664,6 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
         flight_time=flight_plan_data.flightTime,
         extra_fuel=flight_plan_data.extraFuel,
         outgoing_flight_no=flight_plan_data.outgoingFlightNo,
-        return_flight_no=flight_plan_data.returnFlightNo,
         trip2_fuel=flight_plan_data.trip2Fuel,
         estimate_zfw=flight_plan_data.estimateZfw,
         final_zfw=flight_plan_data.finalZfw,
@@ -544,7 +672,12 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
         v1=flight_plan_data.v1,
         vr=flight_plan_data.vr,
         v2=flight_plan_data.v2,
+        nadp1=flight_plan_data.nadp1,
+        nadp2=flight_plan_data.nadp2,
+        eo_alt=flight_plan_data.eoAlt,
         airport_special_notes=flight_plan_data.airportSpecialNotes,
+        trip1_comments=flight_plan_data.trip1Comments,
+        trip2_comments=flight_plan_data.trip2Comments,
         fuel_calculations=fuel_calculations
     )
     

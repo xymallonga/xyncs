@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Text, 
   View, 
@@ -8,15 +8,61 @@ import {
   StatusBar,
   ScrollView,
   Switch,
-  Alert
+  Alert,
+  TextInput,
+  Modal
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+interface AircraftData {
+  id: string;
+  name: string;
+  max_ramp_weight: number;
+  max_takeoff_weight: number;
+  max_landing_weight: number;
+  max_zero_fuel_weight: number;
+  basic_weight: number;
+  basic_index: number;
+}
+
 export default function Settings() {
   const router = useRouter();
   const [nightMode, setNightMode] = useState(false);
-  const [selectedTheme, setSelectedTheme] = useState('blue'); // blue, green, red, purple
+  const [selectedTheme, setSelectedTheme] = useState('blue');
+  const [flightPrefix, setFlightPrefix] = useState('HGB');
+  const [showAircraftEditor, setShowAircraftEditor] = useState(false);
+  const [aircraftData, setAircraftData] = useState<AircraftData[]>([]);
+  const [selectedAircraft, setSelectedAircraft] = useState<AircraftData | null>(null);
+
+  useEffect(() => {
+    fetchSettings();
+    fetchAircraftData();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/settings`);
+      if (response.ok) {
+        const data = await response.json();
+        setFlightPrefix(data.flight_prefix || 'HGB');
+      }
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+    }
+  };
+
+  const fetchAircraftData = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/aircraft`);
+      if (response.ok) {
+        const data = await response.json();
+        setAircraftData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching aircraft data:', error);
+    }
+  };
 
   const handleBack = () => {
     router.back();
@@ -41,6 +87,64 @@ export default function Settings() {
       nightMode ? 'Night Mode Disabled' : 'Night Mode Enabled', 
       nightMode ? 'Switched back to normal mode' : 'Dark mode with gray text enabled'
     );
+  };
+
+  const handleFlightPrefixSave = async () => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/settings`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ flightPrefix }),
+      });
+
+      if (response.ok) {
+        Alert.alert('Success', 'Flight prefix updated successfully!');
+      } else {
+        Alert.alert('Error', 'Failed to update flight prefix.');
+      }
+    } catch (error) {
+      console.error('Error updating flight prefix:', error);
+      Alert.alert('Error', 'Failed to update flight prefix.');
+    }
+  };
+
+  const handleAircraftEdit = (aircraft: AircraftData) => {
+    setSelectedAircraft({ ...aircraft });
+    setShowAircraftEditor(true);
+  };
+
+  const handleAircraftSave = async () => {
+    if (!selectedAircraft) return;
+
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/aircraft/${selectedAircraft.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          max_ramp_weight: selectedAircraft.max_ramp_weight,
+          max_takeoff_weight: selectedAircraft.max_takeoff_weight,
+          max_landing_weight: selectedAircraft.max_landing_weight,
+          max_zero_fuel_weight: selectedAircraft.max_zero_fuel_weight,
+          basic_weight: selectedAircraft.basic_weight,
+          basic_index: selectedAircraft.basic_index,
+        }),
+      });
+
+      if (response.ok) {
+        Alert.alert('Success', 'Aircraft data updated successfully!');
+        setShowAircraftEditor(false);
+        fetchAircraftData(); // Refresh data
+      } else {
+        Alert.alert('Error', 'Failed to update aircraft data.');
+      }
+    } catch (error) {
+      console.error('Error updating aircraft:', error);
+      Alert.alert('Error', 'Failed to update aircraft data.');
+    }
   };
 
   const currentTheme = themes.find(t => t.id === selectedTheme) || themes[0];
@@ -80,6 +184,74 @@ export default function Settings() {
 
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         
+        {/* Flight Prefix Section */}
+        <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="airplane" size={24} color={dynamicStyles.primary} />
+            <Text style={[styles.sectionTitle, { color: dynamicStyles.text }]}>Flight Operations</Text>
+          </View>
+          
+          <View style={styles.settingRow}>
+            <View style={styles.settingLeft}>
+              <Text style={[styles.settingTitle, { color: dynamicStyles.text }]}>Flight No. Prefix</Text>
+              <Text style={[styles.settingDescription, { color: dynamicStyles.text, opacity: 0.7 }]}>
+                Prefix for auto-filling flight numbers (e.g., HGB123)
+              </Text>
+            </View>
+          </View>
+          
+          <View style={styles.prefixContainer}>
+            <TextInput
+              style={[styles.prefixInput, { 
+                backgroundColor: dynamicStyles.background, 
+                color: dynamicStyles.text,
+                borderColor: dynamicStyles.border 
+              }]}
+              value={flightPrefix}
+              onChangeText={setFlightPrefix}
+              placeholder="HGB"
+              placeholderTextColor={`${dynamicStyles.text}80`}
+              autoCapitalize="characters"
+              maxLength={5}
+            />
+            <TouchableOpacity 
+              style={[styles.saveButton, { backgroundColor: dynamicStyles.primary }]}
+              onPress={handleFlightPrefixSave}
+            >
+              <Text style={styles.saveButtonText}>Save</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Aircraft Database Section */}
+        <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="settings" size={24} color={dynamicStyles.primary} />
+            <Text style={[styles.sectionTitle, { color: dynamicStyles.text }]}>Aircraft Database</Text>
+          </View>
+          
+          <Text style={[styles.sectionDescription, { color: dynamicStyles.text, opacity: 0.7 }]}>
+            Edit aircraft specifications and weight data
+          </Text>
+          
+          {aircraftData.map((aircraft) => (
+            <TouchableOpacity
+              key={aircraft.id}
+              style={[styles.aircraftRow, { borderColor: dynamicStyles.border }]}
+              onPress={() => handleAircraftEdit(aircraft)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.aircraftLeft}>
+                <Text style={[styles.aircraftName, { color: dynamicStyles.text }]}>{aircraft.name}</Text>
+                <Text style={[styles.aircraftDetails, { color: dynamicStyles.text, opacity: 0.6 }]}>
+                  Basic: {aircraft.basic_weight.toLocaleString()} kg | Index: {aircraft.basic_index}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={dynamicStyles.primary} />
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {/* Night Mode Section */}
         <View style={[styles.section, { backgroundColor: dynamicStyles.cardBg, borderColor: dynamicStyles.border }]}>
           <View style={styles.sectionHeader}>
@@ -173,6 +345,7 @@ export default function Settings() {
                   onPress: () => {
                     setNightMode(false);
                     setSelectedTheme('blue');
+                    setFlightPrefix('HGB');
                     Alert.alert('Success', 'Settings reset to default values.');
                   }
                 }
@@ -186,6 +359,134 @@ export default function Settings() {
         </TouchableOpacity>
 
       </ScrollView>
+
+      {/* Aircraft Editor Modal */}
+      <Modal
+        visible={showAircraftEditor}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowAircraftEditor(false)}
+      >
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: dynamicStyles.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: dynamicStyles.border }]}>
+            <TouchableOpacity onPress={() => setShowAircraftEditor(false)}>
+              <Text style={[styles.modalCancel, { color: dynamicStyles.primary }]}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={[styles.modalTitle, { color: dynamicStyles.text }]}>
+              Edit {selectedAircraft?.name}
+            </Text>
+            <TouchableOpacity onPress={handleAircraftSave}>
+              <Text style={[styles.modalSave, { color: dynamicStyles.primary }]}>Save</Text>
+            </TouchableOpacity>
+          </View>
+
+          {selectedAircraft && (
+            <ScrollView style={styles.modalContent}>
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Max Ramp Weight (kg)</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedAircraft.max_ramp_weight.toString()}
+                  onChangeText={(value) => setSelectedAircraft({
+                    ...selectedAircraft,
+                    max_ramp_weight: parseInt(value) || 0
+                  })}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Max Takeoff Weight (kg)</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedAircraft.max_takeoff_weight.toString()}
+                  onChangeText={(value) => setSelectedAircraft({
+                    ...selectedAircraft,
+                    max_takeoff_weight: parseInt(value) || 0
+                  })}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Max Landing Weight (kg)</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedAircraft.max_landing_weight.toString()}
+                  onChangeText={(value) => setSelectedAircraft({
+                    ...selectedAircraft,
+                    max_landing_weight: parseInt(value) || 0
+                  })}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Max Zero Fuel Weight (kg)</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedAircraft.max_zero_fuel_weight.toString()}
+                  onChangeText={(value) => setSelectedAircraft({
+                    ...selectedAircraft,
+                    max_zero_fuel_weight: parseInt(value) || 0
+                  })}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Basic Weight (kg)</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedAircraft.basic_weight.toString()}
+                  onChangeText={(value) => setSelectedAircraft({
+                    ...selectedAircraft,
+                    basic_weight: parseInt(value) || 0
+                  })}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={[styles.modalLabel, { color: dynamicStyles.text }]}>Basic Index</Text>
+                <TextInput
+                  style={[styles.modalInput, { 
+                    backgroundColor: dynamicStyles.cardBg, 
+                    color: dynamicStyles.text,
+                    borderColor: dynamicStyles.border 
+                  }]}
+                  value={selectedAircraft.basic_index.toString()}
+                  onChangeText={(value) => setSelectedAircraft({
+                    ...selectedAircraft,
+                    basic_index: parseFloat(value) || 0
+                  })}
+                  keyboardType="numeric"
+                />
+              </View>
+            </ScrollView>
+          )}
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -241,6 +542,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 12,
   },
   settingLeft: {
     flex: 1,
@@ -254,6 +556,49 @@ const styles = StyleSheet.create({
   settingDescription: {
     fontSize: 14,
     lineHeight: 18,
+  },
+  prefixContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  prefixInput: {
+    flex: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    borderWidth: 1,
+    marginRight: 12,
+  },
+  saveButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  aircraftRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  aircraftLeft: {
+    flex: 1,
+  },
+  aircraftName: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  aircraftDetails: {
+    fontSize: 14,
   },
   themeOption: {
     flexDirection: 'row',
@@ -315,5 +660,47 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
     marginLeft: 8,
+  },
+  // Modal Styles
+  modalContainer: {
+    flex: 1,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  modalCancel: {
+    fontSize: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  modalSave: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalContent: {
+    flex: 1,
+    padding: 16,
+  },
+  modalField: {
+    marginBottom: 20,
+  },
+  modalLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  modalInput: {
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 16,
+    borderWidth: 1,
   },
 });
