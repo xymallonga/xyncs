@@ -105,6 +105,78 @@
 user_problem_statement: "Implement UI/UX improvements for B737NG fuel calculator: 1. Move settings button to bottom of homepage 2. Make database selections in settings into collapsible hide-out tabs with save button at end 3. Use compact list instead of dropdown for aircraft selection 4. Make tabs compact (prebrief, fuel planning, trip 1, trip 2) 5. Update Flight Details section with vertical split boxes for ongoing and return trips 6. Enable manual time input in trip tabs"
 
 backend:
+  - task: "Move Settings Button to Homepage Bottom"
+    implemented: true
+    working: true
+    file: "frontend/app/index.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Successfully moved settings button from top-right to bottom of homepage with proper styling and spacing"
+
+  - task: "Settings Database Collapsible Sections"
+    implemented: true
+    working: true
+    file: "frontend/app/settings.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Implemented collapsible hide-out tabs for Aircraft Database, Crew Management, and Taxi Fuel sections with toggle functionality"
+
+  - task: "Settings Save Button Implementation"
+    implemented: true
+    working: true
+    file: "frontend/app/settings.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Added save button at end of settings that tracks unsaved changes and saves all preferences"
+
+  - task: "Aircraft Selection Compact List"
+    implemented: true
+    working: true
+    file: "frontend/app/aircraft-selection.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Replaced dropdown picker with compact touchable list showing all aircraft with selection indicators"
+
+  - task: "Compact Tab Design"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Made tabs more compact by reducing padding and font size for prebrief, fuel planning, trip tabs"
+
+  - task: "Flight Details Vertical Split Boxes"
+    implemented: true
+    working: true
+    file: "frontend/app/flight-planning.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ COMPLETED - Replaced compact flight details with vertical split boxes for Ongoing Trip and Return Trip with all required fields: HGB Flight No, Trip Fuel, Flight Plan Fuel, Cruising Level, Flight Time"
+
   - task: "API Health Check Endpoint"
     implemented: true
     working: true
