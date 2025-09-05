@@ -725,14 +725,20 @@ export default function FlightPlanning() {
         </View>
       </View>
 
-      {/* Flight Details Section - Compact */}
+      {/* Flight Details Section - Vertical Split */}
       <View style={styles.sectionDivider}>
         <Text style={styles.sectionTitle}>Flight Details</Text>
       </View>
 
-      <View style={styles.compactFlightDetails}>
-        <View style={styles.rowContainer}>
-          <View style={[styles.formGroup, styles.halfWidth]}>
+      <View style={styles.flightDetailsContainer}>
+        {/* Ongoing Trip Box */}
+        <View style={styles.tripBox}>
+          <View style={styles.tripBoxHeader}>
+            <Ionicons name="airplane-outline" size={16} color="#60a5fa" />
+            <Text style={styles.tripBoxTitle}>Ongoing Trip ({flightPrefix} {flightPlan.ongoingFlightNo || '123'})</Text>
+          </View>
+          
+          <View style={styles.formGroup}>
             <Text style={styles.label}>{flightPrefix} Flight No.</Text>
             <TextInput
               style={styles.input}
@@ -743,16 +749,120 @@ export default function FlightPlanning() {
               autoCapitalize="characters"
             />
           </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Trip Fuel</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.ongoingTripFuel}
+              onChangeText={(value) => handleInputChange('ongoingTripFuel', value)}
+              placeholder="Trip fuel in kg"
+              placeholderTextColor="#64748b"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Flight Plan Fuel</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.ongoingFlightPlanFuel}
+              onChangeText={(value) => handleInputChange('ongoingFlightPlanFuel', value)}
+              placeholder="Flight plan fuel in kg"
+              placeholderTextColor="#64748b"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Cruising Level (In Feet)</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.ongoingCruisingLevel}
+              onChangeText={(value) => handleInputChange('ongoingCruisingLevel', value)}
+              placeholder="35000"
+              placeholderTextColor="#64748b"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Flight Time (HH:MM)</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.ongoingFlightTime}
+              onChangeText={(value) => handleInputChange('ongoingFlightTime', value)}
+              placeholder="02:30"
+              placeholderTextColor="#64748b"
+              maxLength={5}
+            />
+          </View>
+        </View>
+
+        {/* Return Trip Box */}
+        <View style={styles.tripBox}>
+          <View style={styles.tripBoxHeader}>
+            <Ionicons name="airplane" size={16} color="#10b981" />
+            <Text style={styles.tripBoxTitle}>Return Trip ({flightPrefix} {flightPlan.returnFlightNo || (flightPlan.ongoingFlightNo ? String(parseInt(flightPlan.ongoingFlightNo) + 1) : '124')})</Text>
+          </View>
           
-          <View style={[styles.formGroup, styles.halfWidth]}>
+          <View style={styles.formGroup}>
             <Text style={styles.label}>Return {flightPrefix} Flight No.</Text>
             <TextInput
               style={styles.input}
               value={flightPlan.returnFlightNo}
               onChangeText={(value) => handleInputChange('returnFlightNo', value)}
-              placeholder="Auto-generated"
+              placeholder={flightPlan.ongoingFlightNo ? String(parseInt(flightPlan.ongoingFlightNo) + 1) : "Auto-generated"}
               placeholderTextColor="#64748b"
               autoCapitalize="characters"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Trip Fuel</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.returnTripFuel}
+              onChangeText={(value) => handleInputChange('returnTripFuel', value)}
+              placeholder="Return trip fuel in kg"
+              placeholderTextColor="#64748b"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Flight Plan Fuel</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.returnFlightPlanFuel}
+              onChangeText={(value) => handleInputChange('returnFlightPlanFuel', value)}
+              placeholder="Return flight plan fuel in kg"
+              placeholderTextColor="#64748b"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Cruising Level (In Feet)</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.returnCruisingLevel}
+              onChangeText={(value) => handleInputChange('returnCruisingLevel', value)}
+              placeholder="35000"
+              placeholderTextColor="#64748b"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Flight Time (HH:MM)</Text>
+            <TextInput
+              style={styles.input}
+              value={flightPlan.returnFlightTime}
+              onChangeText={(value) => handleInputChange('returnFlightTime', value)}
+              placeholder="02:30"
+              placeholderTextColor="#64748b"
+              maxLength={5}
             />
           </View>
         </View>
