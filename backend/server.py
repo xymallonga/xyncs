@@ -76,6 +76,7 @@ class AirportNote(BaseModel):
 class FlightPlan(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     aircraft_id: str
+    aircraft_registration: str = ""
     flight_number: str = ""
     from_airport: str
     to_airport: str
