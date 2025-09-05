@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Picker } from '@react-native-picker/picker';
 
 const aircraftList = [
   'B-KJA',
@@ -25,11 +26,7 @@ const aircraftList = [
 
 export default function AircraftSelection() {
   const router = useRouter();
-  const [selectedAircraft, setSelectedAircraft] = useState<string | null>(null);
-
-  const handleAircraftSelect = (aircraftId: string) => {
-    setSelectedAircraft(aircraftId);
-  };
+  const [selectedAircraft, setSelectedAircraft] = useState<string>('');
 
   const handleContinue = () => {
     if (!selectedAircraft) {
@@ -59,43 +56,41 @@ export default function AircraftSelection() {
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <View style={styles.container}>
         <Text style={styles.subtitle}>Choose your B737NG aircraft</Text>
         
-        <View style={styles.aircraftList}>
-          {aircraftList.map((aircraftId) => (
-            <TouchableOpacity
-              key={aircraftId}
-              style={[
-                styles.aircraftCard,
-                selectedAircraft === aircraftId && styles.selectedCard
-              ]}
-              onPress={() => handleAircraftSelect(aircraftId)}
-              activeOpacity={0.7}
+        <View style={styles.dropdownContainer}>
+          <Text style={styles.label}>Aircraft</Text>
+          <View style={styles.pickerWrapper}>
+            <Picker
+              selectedValue={selectedAircraft}
+              onValueChange={(itemValue) => setSelectedAircraft(itemValue)}
+              style={styles.picker}
+              dropdownIconColor="#60a5fa"
             >
-              <View style={styles.cardContent}>
-                <Ionicons 
-                  name="airplane" 
-                  size={28} 
-                  color={selectedAircraft === aircraftId ? '#3b82f6' : '#60a5fa'} 
+              <Picker.Item label="Select Aircraft..." value="" color="#64748b" />
+              {aircraftList.map((aircraftId) => (
+                <Picker.Item 
+                  key={aircraftId} 
+                  label={aircraftId} 
+                  value={aircraftId} 
+                  color="#fff"
                 />
-                <Text style={[
-                  styles.aircraftName,
-                  selectedAircraft === aircraftId && styles.selectedText
-                ]}>
-                  {aircraftId}
-                </Text>
-              </View>
-              
-              {selectedAircraft === aircraftId && (
-                <View style={styles.selectedIndicator}>
-                  <Ionicons name="checkmark-circle" size={24} color="#10b981" />
-                </View>
-              )}
-            </TouchableOpacity>
-          ))}
+              ))}
+            </Picker>
+          </View>
         </View>
-      </ScrollView>
+
+        {selectedAircraft && (
+          <View style={styles.selectedContainer}>
+            <View style={styles.selectedIndicator}>
+              <Ionicons name="airplane" size={32} color="#3b82f6" />
+              <Text style={styles.selectedText}>Selected: {selectedAircraft}</Text>
+              <Ionicons name="checkmark-circle" size={24} color="#10b981" />
+            </View>
+          </View>
+        )}
+      </View>
 
       {selectedAircraft && (
         <View style={styles.bottomContainer}>
@@ -138,58 +133,58 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
+    paddingTop: 32,
   },
   subtitle: {
     fontSize: 16,
     color: '#94a3b8',
     textAlign: 'center',
+    marginBottom: 48,
+  },
+  dropdownContainer: {
     marginBottom: 32,
-    marginTop: 16,
   },
-  aircraftList: {
-    paddingBottom: 100,
+  label: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#e2e8f0',
+    marginBottom: 12,
   },
-  aircraftCard: {
+  pickerWrapper: {
     backgroundColor: '#334155',
     borderRadius: 12,
-    padding: 20,
-    marginBottom: 12,
     borderWidth: 2,
-    borderColor: 'transparent',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    borderColor: '#475569',
+    overflow: 'hidden',
   },
-  selectedCard: {
-    borderColor: '#3b82f6',
-    backgroundColor: '#1e40af',
-  },
-  cardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  aircraftName: {
-    fontSize: 22,
-    fontWeight: 'bold',
+  picker: {
+    height: 60,
     color: '#fff',
-    marginLeft: 16,
+    backgroundColor: 'transparent',
   },
-  selectedText: {
-    color: '#60a5fa',
+  selectedContainer: {
+    marginTop: 24,
   },
   selectedIndicator: {
-    marginLeft: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1e40af',
+    padding: 20,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#3b82f6',
+  },
+  selectedText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#60a5fa',
+    marginHorizontal: 16,
   },
   bottomContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#1a365d',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
     borderTopWidth: 1,
     borderTopColor: '#334155',
   },

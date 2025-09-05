@@ -6,7 +6,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Dict
 import uuid
 from datetime import datetime, timedelta
 
@@ -46,62 +46,127 @@ class Aircraft(BaseModel):
     basic_weight: int
     basic_index: float
 
+# New Database Models
+class CrewMember(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    id_number: str
+    position: str  # Captain, Pilot 2, Crew 1, etc.
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class AirportTaxiFuel(BaseModel):
+    airport_code: str
+    taxi_fuel: int  # in kg
+
+class FlightTimeLimitation(BaseModel):
+    local_time_start: str
+    trips_1: float
+    trips_2: float
+    trips_3: float
+    trips_4: float
+    trips_5: float
+    trips_6: float
+
+class AirportNote(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    airport_code: str
+    notes: str
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
 class FlightPlan(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     aircraft_id: str
+    flight_number: str = ""
     from_airport: str
     to_airport: str
     date: str
     flight_plan_number: str
     departure_time: str
     arrival_time: str
-    crew_members: List[str]
+    # Crew members with positions
+    captain_name: str = ""
+    captain_id: str = ""
+    pilot2_name: str = ""
+    pilot2_id: str = ""
+    crew_members: List[Dict] = []  # [{"name": "", "id": "", "position": "Crew 1"}]
+    total_crew_count: int = 0
     adults: int = 0
     infants: int = 0
-    total_crew: int = 0
-    total_souls: int = 0
+    total_pax_crew: int = 0
     check_in_time: str = ""
     end_of_duty: str = ""
     weather_from: str = ""
     weather_to: str = ""
     comments: str = ""
+    # Fuel Planning
     zfw: str = ""
-    burn_out_fuel: str = ""
-    distance_air_grnd: str = ""
-    alternate_dest_fuel: str = ""
+    trip_fuel: str = ""
+    distance_air: str = ""
+    distance_ground: str = ""
+    alternate_dest: str = ""
+    alternate_fuel: str = ""
     cruising_level: str = ""
     flight_time: str = ""
-    return_sector_burnout: str = ""
     extra_fuel: str = ""
+    # Trip specific
+    outgoing_flight_no: str = ""
+    return_flight_no: str = ""
+    trip2_fuel: str = ""
+    estimate_zfw: str = ""
+    final_zfw: str = ""
+    current_fuel: str = ""
+    cmr: str = ""
+    # T/O Speeds
+    v1: str = ""
+    vr: str = ""
+    v2: str = ""
+    airport_special_notes: str = ""
     fuel_calculations: dict = {}
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class FlightPlanCreate(BaseModel):
     aircraftId: str
+    flightNumber: str = ""
     from_airport: str = Field(alias="from")
     to_airport: str = Field(alias="to")
     date: str
     flightPlanNumber: str
     departureTime: str
     arrivalTime: str
-    crewMembers: List[str]
+    captainName: str = ""
+    captainId: str = ""
+    pilot2Name: str = ""
+    pilot2Id: str = ""
+    crewMembers: List[Dict] = []
+    totalCrewCount: int = 0
     adults: int = 0
     infants: int = 0
-    totalCrew: int = 0
-    totalSouls: int = 0
+    totalPaxCrew: int = 0
     checkInTime: str = ""
     endOfDuty: str = ""
     weatherFrom: str = ""
     weatherTo: str = ""
     comments: str = ""
     zfw: str = ""
-    burnOutFuel: str = ""
-    distanceAirGrnd: str = ""
-    alternateDestFuel: str = ""
+    tripFuel: str = ""
+    distanceAir: str = ""
+    distanceGround: str = ""
+    alternateDest: str = ""
+    alternateFuel: str = ""
     cruisingLevel: str = ""
     flightTime: str = ""
-    returnSectorBurnout: str = ""
     extraFuel: str = ""
+    outgoingFlightNo: str = ""
+    returnFlightNo: str = ""
+    trip2Fuel: str = ""
+    estimateZfw: str = ""
+    finalZfw: str = ""
+    currentFuel: str = ""
+    cmr: str = ""
+    v1: str = ""
+    vr: str = ""
+    v2: str = ""
+    airportSpecialNotes: str = ""
 
 # Aircraft data from the document with basic weight and index
 aircraft_data = [
@@ -172,7 +237,7 @@ aircraft_data = [
         "max_takeoff_weight": 75069,
         "max_landing_weight": 65770,
         "max_zero_fuel_weight": 61688,
-        "basic_weight": 41472,  # Using same as B-KJF since B-KJG not provided
+        "basic_weight": 41472,
         "basic_index": 48.31,
     },
     {
@@ -185,6 +250,41 @@ aircraft_data = [
         "basic_weight": 41078,
         "basic_index": 47.48,
     },
+]
+
+# Airport Taxi Fuel Database
+airport_taxi_fuel_data = [
+    {"airport_code": "BKK", "taxi_fuel": 250},
+    {"airport_code": "DAT", "taxi_fuel": 200},
+    {"airport_code": "DYG", "taxi_fuel": 200},
+    {"airport_code": "HKG", "taxi_fuel": 350},
+    {"airport_code": "HSN", "taxi_fuel": 200},
+    {"airport_code": "KIX", "taxi_fuel": 450},
+    {"airport_code": "KWL", "taxi_fuel": 200},
+    {"airport_code": "MNL", "taxi_fuel": 375},
+    {"airport_code": "NRT", "taxi_fuel": 425},
+    {"airport_code": "SDJ", "taxi_fuel": 200},
+    {"airport_code": "TKS", "taxi_fuel": 200},
+    {"airport_code": "TPE", "taxi_fuel": 475},
+    {"airport_code": "TXN", "taxi_fuel": 200},
+    {"airport_code": "YGJ", "taxi_fuel": 200},
+    {"airport_code": "YIH", "taxi_fuel": 200},
+    {"airport_code": "CAN", "taxi_fuel": 400},
+    {"airport_code": "DNH", "taxi_fuel": 400},
+    {"airport_code": "JJN", "taxi_fuel": 400},
+    {"airport_code": "PQC", "taxi_fuel": 400},
+    {"airport_code": "ROR", "taxi_fuel": 400},
+    {"airport_code": "SZX", "taxi_fuel": 400},
+    {"airport_code": "XUZ", "taxi_fuel": 400},
+]
+
+# Flight Time Limitations Database (from the image)
+flight_time_limitations_data = [
+    {"local_time_start": "0700-0759", "trips_1": 18, "trips_2": 12.15, "trips_3": 11.30, "trips_4": 10.45, "trips_5": 10, "trips_6": 9.15},
+    {"local_time_start": "0800-1259", "trips_1": 14, "trips_2": 13.15, "trips_3": 12.30, "trips_4": 11.45, "trips_5": 11, "trips_6": 10.15},
+    {"local_time_start": "1300-1759", "trips_1": 18, "trips_2": 12.15, "trips_3": 11.30, "trips_4": 10.45, "trips_5": 10, "trips_6": 9.15},
+    {"local_time_start": "1800-2159", "trips_1": 12, "trips_2": 11.14, "trips_3": 12.30, "trips_4": 11.45, "trips_5": 11, "trips_6": 10.15},
+    {"local_time_start": "2200-0659", "trips_1": 11, "trips_2": 10.15, "trips_3": 9.30, "trips_4": 8.45, "trips_5": 8, "trips_6": 7.15},
 ]
 
 def calculate_end_of_duty(check_in_time: str, flight_time: str) -> str:
@@ -227,44 +327,56 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
         max_zero_fuel_weight = aircraft["max_zero_fuel_weight"] / 1000
         
         # Parse input values (handle empty strings)
-        burn_out_fuel = float(flight_data.burnOutFuel) if flight_data.burnOutFuel else 0
+        trip_fuel = float(flight_data.tripFuel) if flight_data.tripFuel else 0
         zfw = float(flight_data.zfw) if flight_data.zfw else 0
-        return_sector_burnout = float(flight_data.returnSectorBurnout) if flight_data.returnSectorBurnout else 0
+        estimate_zfw = float(flight_data.estimateZfw) if flight_data.estimateZfw else 0
+        final_zfw = float(flight_data.finalZfw) if flight_data.finalZfw else 0
+        trip2_fuel = float(flight_data.trip2Fuel) if flight_data.trip2Fuel else 0
         extra_fuel = float(flight_data.extraFuel) if flight_data.extraFuel else 0
+        current_fuel = float(flight_data.currentFuel) if flight_data.currentFuel else 0
+        cmr = float(flight_data.cmr) if flight_data.cmr else 0
         
-        # 1. Max Fuel Calculation
-        # Maximum Landing weight (round up to 3 digits like 66.0) subtract .3 + Burn out fuel + .5 = Max Fuel
-        max_landing_rounded = round(max_landing_weight, 1)  # 66.4 -> 66.4, but display as 66.0 style
-        step1_base = max_landing_rounded - 0.3
-        step1_with_burnout = step1_base + burn_out_fuel + 0.5
-        max_fuel = step1_with_burnout
+        # Round max landing weight to 1 decimal place (e.g., 66.0)
+        max_landing_rounded = round(max_landing_weight, 1)
+        calculations["max_landing_weight"] = max_landing_rounded
+        
+        # 1. Max Fuel = (Maximum landing weight - 0.3) + (Trip fuel + 0.5)
+        max_fuel = (max_landing_rounded - 0.3) + (trip_fuel + 0.5)
         calculations["max_fuel"] = round(max_fuel, 1)
         
-        # 2. Fuel Allowed / STBY Fuel
-        # Max Fuel - Estimated Zero Fuel Weight = Fuel Allowed / STBY Fuel
-        if zfw > 0:
-            fuel_allowed = max_fuel - (zfw / 1000)  # Convert ZFW to tons
+        # 2. Fuel Allowed = Max fuel - Estimate ZFW
+        if estimate_zfw > 0:
+            fuel_allowed = max_fuel - (estimate_zfw / 1000)  # Convert to tons
         else:
             fuel_allowed = max_fuel - max_zero_fuel_weight
         calculations["fuel_allowed"] = round(fuel_allowed, 1)
         
-        # 3. Fuel Required + Extra = Ideal Fuel
-        # Return Sector burnout fuel + 1st Burnout Fuel + .2 = Fuel Required + Extra = Ideal Fuel
-        fuel_required_base = return_sector_burnout + burn_out_fuel + 0.2
-        ideal_fuel = fuel_required_base + extra_fuel
-        calculations["fuel_required"] = round(fuel_required_base, 1)
+        # 3. Ideal Fuel = Trip fuel 2 + (Trip fuel 1 + 0.2) + Extra Fuel
+        ideal_fuel = trip2_fuel + (trip_fuel + 0.2) + extra_fuel
         calculations["ideal_fuel"] = round(ideal_fuel, 1)
         
-        # 4. Final Fuel
-        # Max Fuel - Zero Fuel weight = Final Fuel
-        if zfw > 0:
-            final_fuel = max_fuel - (zfw / 1000)
+        # 4. Final Fuel = Max Fuel - Final ZFW
+        if final_zfw > 0:
+            final_fuel = max_fuel - (final_zfw / 1000)
         else:
             final_fuel = max_fuel - max_zero_fuel_weight
         calculations["final_fuel"] = round(final_fuel, 1)
         
+        # Trip calculations
+        if current_fuel > 0 and final_zfw > 0:
+            landing_fuel = (final_zfw / 1000) + (current_fuel / 1000)  # Convert to tons
+            calculations["landing_fuel"] = round(landing_fuel, 1)
+            
+            if cmr > 0:
+                extra_fuel_time = landing_fuel - (cmr / 1000)  # Convert to tons
+                calculations["extra_fuel_time"] = round(extra_fuel_time, 1)
+                # Convert to time (1.2kg = 30 mins)
+                extra_time_minutes = (extra_fuel_time * 1000) / 1.2 * 30
+                hours = int(extra_time_minutes // 60)
+                minutes = int(extra_time_minutes % 60)
+                calculations["extra_time"] = f"{hours:02d}:{minutes:02d}"
+        
         # Additional calculations for display
-        calculations["max_landing_weight"] = round(max_landing_rounded, 1)
         calculations["max_zero_fuel_weight"] = round(max_zero_fuel_weight, 1)
         
     except (ValueError, TypeError) as e:
@@ -272,7 +384,6 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
         calculations = {
             "max_fuel": 0,
             "fuel_allowed": 0,
-            "fuel_required": 0,
             "ideal_fuel": 0,
             "final_fuel": 0,
             "max_landing_weight": round(max_landing_weight, 1),
@@ -282,10 +393,17 @@ def calculate_fuel_planning(aircraft: dict, flight_data: FlightPlanCreate) -> di
     
     return calculations
 
+def get_airport_taxi_fuel(airport_code: str) -> int:
+    """Get taxi fuel for a specific airport"""
+    for airport in airport_taxi_fuel_data:
+        if airport["airport_code"] == airport_code.upper():
+            return airport["taxi_fuel"]
+    return 0
+
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
-    return {"message": "B737NG Fuel Calculator API"}
+    return {"message": "GBA Flight Planner API"}
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):
@@ -313,6 +431,55 @@ async def get_aircraft_by_id(aircraft_id: str):
         raise HTTPException(status_code=404, detail="Aircraft not found")
     return Aircraft(**aircraft)
 
+# Database endpoints
+@api_router.get("/airport-taxi-fuel")
+async def get_airport_taxi_fuel():
+    """Get all airport taxi fuel data"""
+    return airport_taxi_fuel_data
+
+@api_router.get("/airport-taxi-fuel/{airport_code}")
+async def get_airport_taxi_fuel_by_code(airport_code: str):
+    """Get taxi fuel for specific airport"""
+    fuel = get_airport_taxi_fuel(airport_code)
+    if fuel == 0:
+        raise HTTPException(status_code=404, detail="Airport not found")
+    return {"airport_code": airport_code.upper(), "taxi_fuel": fuel}
+
+@api_router.get("/flight-time-limitations")
+async def get_flight_time_limitations():
+    """Get flight time limitations data"""
+    return flight_time_limitations_data
+
+# Crew member endpoints
+@api_router.post("/crew-members", response_model=CrewMember)
+async def create_crew_member(crew_member: dict):
+    """Create a new crew member"""
+    crew_obj = CrewMember(**crew_member)
+    crew_dict = crew_obj.dict()
+    await db.crew_members.insert_one(crew_dict)
+    return crew_obj
+
+@api_router.get("/crew-members", response_model=List[CrewMember])
+async def get_crew_members():
+    """Get all crew members"""
+    crew_members = await db.crew_members.find().to_list(1000)
+    return [CrewMember(**crew) for crew in crew_members]
+
+# Airport notes endpoints
+@api_router.post("/airport-notes", response_model=AirportNote)
+async def create_airport_note(note: dict):
+    """Create airport note"""
+    note_obj = AirportNote(**note)
+    note_dict = note_obj.dict()
+    await db.airport_notes.insert_one(note_dict)
+    return note_obj
+
+@api_router.get("/airport-notes", response_model=List[AirportNote])
+async def get_airport_notes():
+    """Get all airport notes"""
+    notes = await db.airport_notes.find().to_list(1000)
+    return [AirportNote(**note) for note in notes]
+
 # Flight plan endpoints
 @api_router.post("/flight-plans", response_model=FlightPlan)
 async def create_flight_plan(flight_plan_data: FlightPlanCreate):
@@ -331,30 +498,47 @@ async def create_flight_plan(flight_plan_data: FlightPlanCreate):
     # Create flight plan object
     flight_plan = FlightPlan(
         aircraft_id=flight_plan_data.aircraftId,
+        flight_number=flight_plan_data.flightNumber,
         from_airport=flight_plan_data.from_airport,
         to_airport=flight_plan_data.to_airport,
         date=flight_plan_data.date,
         flight_plan_number=flight_plan_data.flightPlanNumber,
         departure_time=flight_plan_data.departureTime,
         arrival_time=flight_plan_data.arrivalTime,
+        captain_name=flight_plan_data.captainName,
+        captain_id=flight_plan_data.captainId,
+        pilot2_name=flight_plan_data.pilot2Name,
+        pilot2_id=flight_plan_data.pilot2Id,
         crew_members=flight_plan_data.crewMembers,
+        total_crew_count=flight_plan_data.totalCrewCount,
         adults=flight_plan_data.adults,
         infants=flight_plan_data.infants,
-        total_crew=flight_plan_data.totalCrew,
-        total_souls=flight_plan_data.totalSouls,
+        total_pax_crew=flight_plan_data.totalPaxCrew,
         check_in_time=flight_plan_data.checkInTime,
         end_of_duty=end_of_duty,
         weather_from=flight_plan_data.weatherFrom,
         weather_to=flight_plan_data.weatherTo,
         comments=flight_plan_data.comments,
         zfw=flight_plan_data.zfw,
-        burn_out_fuel=flight_plan_data.burnOutFuel,
-        distance_air_grnd=flight_plan_data.distanceAirGrnd,
-        alternate_dest_fuel=flight_plan_data.alternateDestFuel,
+        trip_fuel=flight_plan_data.tripFuel,
+        distance_air=flight_plan_data.distanceAir,
+        distance_ground=flight_plan_data.distanceGround,
+        alternate_dest=flight_plan_data.alternateDest,
+        alternate_fuel=flight_plan_data.alternateFuel,
         cruising_level=flight_plan_data.cruisingLevel,
         flight_time=flight_plan_data.flightTime,
-        return_sector_burnout=flight_plan_data.returnSectorBurnout,
         extra_fuel=flight_plan_data.extraFuel,
+        outgoing_flight_no=flight_plan_data.outgoingFlightNo,
+        return_flight_no=flight_plan_data.returnFlightNo,
+        trip2_fuel=flight_plan_data.trip2Fuel,
+        estimate_zfw=flight_plan_data.estimateZfw,
+        final_zfw=flight_plan_data.finalZfw,
+        current_fuel=flight_plan_data.currentFuel,
+        cmr=flight_plan_data.cmr,
+        v1=flight_plan_data.v1,
+        vr=flight_plan_data.vr,
+        v2=flight_plan_data.v2,
+        airport_special_notes=flight_plan_data.airportSpecialNotes,
         fuel_calculations=fuel_calculations
     )
     
@@ -400,10 +584,14 @@ async def calculate_fuel(flight_plan_data: FlightPlanCreate):
     # Calculate end of duty
     end_of_duty = calculate_end_of_duty(flight_plan_data.checkInTime, flight_plan_data.flightTime)
     
+    # Get airport taxi fuel
+    taxi_fuel = get_airport_taxi_fuel(flight_plan_data.from_airport)
+    
     return {
         "calculations": fuel_calculations, 
         "aircraft": aircraft,
-        "end_of_duty": end_of_duty
+        "end_of_duty": end_of_duty,
+        "taxi_fuel": taxi_fuel
     }
 
 # Include the router in the main app
