@@ -1534,13 +1534,13 @@ const styles = StyleSheet.create({
   },
   tabScrollContainer: {
     marginHorizontal: 16,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   tabContainer: {
     flexDirection: 'row',
     backgroundColor: '#334155',
     borderRadius: 8,
-    padding: 2,
+    padding: 1,
   },
   tab: {
     paddingVertical: 4,
