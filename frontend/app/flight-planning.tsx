@@ -41,15 +41,7 @@ interface FlightPlan {
   comments: string;
   // Flight Details
   ongoingFlightNo: string;
-  ongoingTripFuel: string;
-  ongoingFlightPlanFuel: string;
-  ongoingCruisingLevel: string;
-  ongoingFlightTime: string;
   returnFlightNo: string;
-  returnTripFuel: string;
-  returnFlightPlanFuel: string;
-  returnCruisingLevel: string;
-  returnFlightTime: string;
   // Fuel Planning
   zfw: string;
   tripFuel: string;
@@ -64,17 +56,25 @@ interface FlightPlan {
   trip2Fuel: string;
   estimateZfw: string;
   finalZfw: string;
-  currentFuel: string;
+  fuelOnLanding: string;
   cmr: string;
-  v1: string;
-  vr: string;
-  v2: string;
-  nadp1: boolean;
-  nadp2: boolean;
-  eoAlt: string;
-  airportSpecialNotes: string;
-  trip1Comments: string;
-  trip2Comments: string;
+  // Trip data for multiple trips
+  trips: {[key: string]: {
+    v1: string;
+    vr: string;
+    v2: string;
+    nadp1: boolean;
+    nadp2: boolean;
+    eoAlt: string;
+    airportSpecialNotes: string;
+    comments: string;
+    offBlock: string;
+    takeoff: string;
+    landing: string;
+    onChock: string;
+    flightTime: string;
+    blockTime: string;
+  }};
 }
 
 interface AircraftData {
@@ -95,7 +95,7 @@ interface FuelCalculations {
   final_fuel: number;
   max_landing_weight: number;
   max_zero_fuel_weight: number;
-  landing_fuel?: number;
+  landing_weight?: number;
   extra_fuel_time?: number;
   extra_time?: string;
 }
@@ -104,7 +104,6 @@ export default function FlightPlanning() {
   const router = useRouter();
   const { aircraftId } = useLocalSearchParams();
   const [activeTab, setActiveTab] = useState('prebrief');
-  const [showTakeOffSpeeds, setShowTakeOffSpeeds] = useState(false);
   const [taxiFuel, setTaxiFuel] = useState(0);
   const [flightPrefix, setFlightPrefix] = useState('HGB');
   const [tripTabs, setTripTabs] = useState(['trip1', 'trip2']);
@@ -136,15 +135,7 @@ export default function FlightPlanning() {
     comments: '',
     // Flight Details
     ongoingFlightNo: '',
-    ongoingTripFuel: '',
-    ongoingFlightPlanFuel: '',
-    ongoingCruisingLevel: '',
-    ongoingFlightTime: '',
     returnFlightNo: '',
-    returnTripFuel: '',
-    returnFlightPlanFuel: '',
-    returnCruisingLevel: '',
-    returnFlightTime: '',
     // Fuel Planning
     zfw: '',
     tripFuel: '',
@@ -159,17 +150,42 @@ export default function FlightPlanning() {
     trip2Fuel: '',
     estimateZfw: '',
     finalZfw: '',
-    currentFuel: '',
+    fuelOnLanding: '',
     cmr: '',
-    v1: '',
-    vr: '',
-    v2: '',
-    nadp1: false,
-    nadp2: false,
-    eoAlt: '',
-    airportSpecialNotes: '',
-    trip1Comments: '',
-    trip2Comments: ''
+    trips: {
+      trip1: {
+        v1: '',
+        vr: '',
+        v2: '',
+        nadp1: false,
+        nadp2: false,
+        eoAlt: '',
+        airportSpecialNotes: '',
+        comments: '',
+        offBlock: '',
+        takeoff: '',
+        landing: '',
+        onChock: '',
+        flightTime: '',
+        blockTime: ''
+      },
+      trip2: {
+        v1: '',
+        vr: '',
+        v2: '',
+        nadp1: false,
+        nadp2: false,
+        eoAlt: '',
+        airportSpecialNotes: '',
+        comments: '',
+        offBlock: '',
+        takeoff: '',
+        landing: '',
+        onChock: '',
+        flightTime: '',
+        blockTime: ''
+      }
+    }
   });
 
   const [aircraftData, setAircraftData] = useState<AircraftData | null>(null);
@@ -184,7 +200,7 @@ export default function FlightPlanning() {
     if (aircraftData) {
       calculateFuel();
     }
-  }, [flightPlan.tripFuel, flightPlan.estimateZfw, flightPlan.finalZfw, flightPlan.trip2Fuel, flightPlan.extraFuel, flightPlan.currentFuel, flightPlan.cmr, flightPlan.checkInTime, flightPlan.flightTime, aircraftData]);
+  }, [flightPlan.tripFuel, flightPlan.estimateZfw, flightPlan.finalZfw, flightPlan.trip2Fuel, flightPlan.extraFuel, flightPlan.fuelOnLanding, flightPlan.cmr, flightPlan.checkInTime, flightPlan.flightTime, aircraftData]);
 
   useEffect(() => {
     // Auto-calculate total crew and passengers
@@ -199,6 +215,22 @@ export default function FlightPlanning() {
       }));
     }
   }, [flightPlan.captainName, flightPlan.pilot2Name, flightPlan.crewMembers, flightPlan.adults, flightPlan.infants]);
+
+  // Auto-populate return flight number
+  useEffect(() => {
+    if (flightPlan.ongoingFlightNo && !flightPlan.returnFlightNo) {
+      const match = flightPlan.ongoingFlightNo.match(/(\D+)(\d+)/);
+      if (match) {
+        const prefix = match[1];
+        const number = parseInt(match[2]);
+        const returnNumber = number + 1;
+        setFlightPlan(prev => ({
+          ...prev,
+          returnFlightNo: `${prefix}${returnNumber}`
+        }));
+      }
+    }
+  }, [flightPlan.ongoingFlightNo]);
 
   // Fetch taxi fuel when from airport changes
   useEffect(() => {
@@ -272,6 +304,49 @@ export default function FlightPlanning() {
     }
   };
 
+  const calculateTimeFields = (tripId: string) => {
+    const trip = flightPlan.trips[tripId];
+    let updatedTrip = { ...trip };
+
+    // Calculate Flight Time (Takeoff - Landing)
+    if (trip.takeoff && trip.landing) {
+      const takeoffTime = parseTime(trip.takeoff);
+      const landingTime = parseTime(trip.landing);
+      if (takeoffTime && landingTime) {
+        const flightMinutes = landingTime - takeoffTime;
+        updatedTrip.flightTime = formatTime(flightMinutes);
+      }
+    }
+
+    // Calculate Block Time (Off Block - On Chock)
+    if (trip.offBlock && trip.onChock) {
+      const offBlockTime = parseTime(trip.offBlock);
+      const onChockTime = parseTime(trip.onChock);
+      if (offBlockTime && onChockTime) {
+        const blockMinutes = onChockTime - offBlockTime;
+        updatedTrip.blockTime = formatTime(blockMinutes);
+      }
+    }
+
+    return updatedTrip;
+  };
+
+  const parseTime = (timeStr: string): number | null => {
+    const match = timeStr.match(/(\d{1,2}):(\d{2})/);
+    if (match) {
+      const hours = parseInt(match[1]);
+      const minutes = parseInt(match[2]);
+      return hours * 60 + minutes;
+    }
+    return null;
+  };
+
+  const formatTime = (minutes: number): string => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+  };
+
   const handleBack = () => {
     router.back();
   };
@@ -311,15 +386,7 @@ export default function FlightPlanning() {
               weatherTo: '',
               comments: '',
               ongoingFlightNo: '',
-              ongoingTripFuel: '',
-              ongoingFlightPlanFuel: '',
-              ongoingCruisingLevel: '',
-              ongoingFlightTime: '',
               returnFlightNo: '',
-              returnTripFuel: '',
-              returnFlightPlanFuel: '',
-              returnCruisingLevel: '',
-              returnFlightTime: '',
               zfw: '',
               tripFuel: '',
               distanceAir: '',
@@ -333,19 +400,24 @@ export default function FlightPlanning() {
               trip2Fuel: '',
               estimateZfw: '',
               finalZfw: '',
-              currentFuel: '',
+              fuelOnLanding: '',
               cmr: '',
-              v1: '',
-              vr: '',
-              v2: '',
-              nadp1: false,
-              nadp2: false,
-              eoAlt: '',
-              airportSpecialNotes: '',
-              trip1Comments: '',
-              trip2Comments: ''
+              trips: {
+                trip1: {
+                  v1: '', vr: '', v2: '', nadp1: false, nadp2: false, eoAlt: '',
+                  airportSpecialNotes: '', comments: '', offBlock: '', takeoff: '',
+                  landing: '', onChock: '', flightTime: '', blockTime: ''
+                },
+                trip2: {
+                  v1: '', vr: '', v2: '', nadp1: false, nadp2: false, eoAlt: '',
+                  airportSpecialNotes: '', comments: '', offBlock: '', takeoff: '',
+                  landing: '', onChock: '', flightTime: '', blockTime: ''
+                }
+              }
             });
             setFuelCalculations(null);
+            setTripTabs(['trip1', 'trip2']);
+            setShowTakeOffSpeedsPerTrip({});
           }
         }
       ]
@@ -357,6 +429,28 @@ export default function FlightPlanning() {
       ...prev,
       [field]: value
     }));
+  };
+
+  const handleTripInputChange = (tripId: string, field: string, value: string | boolean) => {
+    setFlightPlan(prev => {
+      const updatedTrips = {
+        ...prev.trips,
+        [tripId]: {
+          ...prev.trips[tripId],
+          [field]: value
+        }
+      };
+
+      // Calculate time fields if relevant fields changed
+      if (['takeoff', 'landing', 'offBlock', 'onChock'].includes(field)) {
+        updatedTrips[tripId] = calculateTimeFields(tripId);
+      }
+
+      return {
+        ...prev,
+        trips: updatedTrips
+      };
+    });
   };
 
   const handleCrewMemberChange = (index: number, field: 'name' | 'id', value: string) => {
@@ -373,6 +467,24 @@ export default function FlightPlanning() {
     setFlightPlan(prev => ({
       ...prev,
       crewMembers: [...prev.crewMembers, newCrewMember]
+    }));
+  };
+
+  const addNewTrip = () => {
+    const newTripNumber = tripTabs.length + 1;
+    const newTripId = `trip${newTripNumber}`;
+    
+    setTripTabs(prev => [...prev, newTripId]);
+    setFlightPlan(prev => ({
+      ...prev,
+      trips: {
+        ...prev.trips,
+        [newTripId]: {
+          v1: '', vr: '', v2: '', nadp1: false, nadp2: false, eoAlt: '',
+          airportSpecialNotes: '', comments: '', offBlock: '', takeoff: '',
+          landing: '', onChock: '', flightTime: '', blockTime: ''
+        }
+      }
     }));
   };
 
@@ -411,11 +523,10 @@ export default function FlightPlanning() {
         return renderPreBriefTab();
       case 'fuel':
         return renderFuelPlanningTab();
-      case 'trip1':
-        return renderTrip1Tab();
-      case 'trip2':
-        return renderTrip2Tab();
       default:
+        if (activeTab.startsWith('trip')) {
+          return renderTripTab(activeTab);
+        }
         return renderPreBriefTab();
     }
   };
@@ -457,7 +568,7 @@ export default function FlightPlanning() {
             style={styles.input}
             value={flightPlan.from}
             onChangeText={(value) => handleInputChange('from', value)}
-            placeholder="ICAO/IATA Code"
+            placeholder="ICAO/IATA"
             placeholderTextColor="#64748b"
             autoCapitalize="characters"
             maxLength={4}
@@ -470,7 +581,7 @@ export default function FlightPlanning() {
             style={styles.input}
             value={flightPlan.to}
             onChangeText={(value) => handleInputChange('to', value)}
-            placeholder="ICAO/IATA Code"
+            placeholder="ICAO/IATA"
             placeholderTextColor="#64748b"
             autoCapitalize="characters"
             maxLength={4}
@@ -614,147 +725,35 @@ export default function FlightPlanning() {
         </View>
       </View>
 
-      {/* Flight Details Section */}
+      {/* Flight Details Section - Compact */}
       <View style={styles.sectionDivider}>
         <Text style={styles.sectionTitle}>Flight Details</Text>
       </View>
 
-      <View style={styles.flightDetailsContainer}>
-        {/* Ongoing Trip */}
-        <View style={styles.tripSection}>
-          <Text style={styles.tripTitle}>Ongoing Trip</Text>
-          
-          <View style={styles.formGroup}>
+      <View style={styles.compactFlightDetails}>
+        <View style={styles.rowContainer}>
+          <View style={[styles.formGroup, styles.halfWidth]}>
             <Text style={styles.label}>{flightPrefix} Flight No.</Text>
             <TextInput
               style={styles.input}
               value={flightPlan.ongoingFlightNo}
               onChangeText={(value) => handleInputChange('ongoingFlightNo', value)}
-              placeholder={`${flightPrefix}123`}
+              placeholder={flightPlan.flightNumber || `${flightPrefix}123`}
               placeholderTextColor="#64748b"
               autoCapitalize="characters"
             />
           </View>
-
-          <View style={styles.rowContainer}>
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Trip Fuel</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.ongoingTripFuel}
-                onChangeText={(value) => handleInputChange('ongoingTripFuel', value)}
-                placeholder="Trip fuel"
-                placeholderTextColor="#64748b"
-                keyboardType="numeric"
-              />
-            </View>
-            
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Flight Plan Fuel</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.ongoingFlightPlanFuel}
-                onChangeText={(value) => handleInputChange('ongoingFlightPlanFuel', value)}
-                placeholder="Plan fuel"
-                placeholderTextColor="#64748b"
-                keyboardType="numeric"
-              />
-            </View>
-          </View>
-
-          <View style={styles.rowContainer}>
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Cruising Level (Feet)</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.ongoingCruisingLevel}
-                onChangeText={(value) => handleInputChange('ongoingCruisingLevel', value)}
-                placeholder="35000"
-                placeholderTextColor="#64748b"
-                keyboardType="numeric"
-              />
-            </View>
-            
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Flight Time (HH:MM)</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.ongoingFlightTime}
-                onChangeText={(value) => handleInputChange('ongoingFlightTime', value)}
-                placeholder="02:30"
-                placeholderTextColor="#64748b"
-                maxLength={5}
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* Return Trip */}
-        <View style={styles.tripSection}>
-          <Text style={styles.tripTitle}>Return Trip</Text>
           
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>{flightPrefix} Flight No.</Text>
+          <View style={[styles.formGroup, styles.halfWidth]}>
+            <Text style={styles.label}>Return {flightPrefix} Flight No.</Text>
             <TextInput
               style={styles.input}
               value={flightPlan.returnFlightNo}
               onChangeText={(value) => handleInputChange('returnFlightNo', value)}
-              placeholder={`${flightPrefix}124`}
+              placeholder="Auto-generated"
               placeholderTextColor="#64748b"
               autoCapitalize="characters"
             />
-          </View>
-
-          <View style={styles.rowContainer}>
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Trip Fuel</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.returnTripFuel}
-                onChangeText={(value) => handleInputChange('returnTripFuel', value)}
-                placeholder="Trip fuel"
-                placeholderTextColor="#64748b"
-                keyboardType="numeric"
-              />
-            </View>
-            
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Flight Plan Fuel</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.returnFlightPlanFuel}
-                onChangeText={(value) => handleInputChange('returnFlightPlanFuel', value)}
-                placeholder="Plan fuel"
-                placeholderTextColor="#64748b"
-                keyboardType="numeric"
-              />
-            </View>
-          </View>
-
-          <View style={styles.rowContainer}>
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Cruising Level (Feet)</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.returnCruisingLevel}
-                onChangeText={(value) => handleInputChange('returnCruisingLevel', value)}
-                placeholder="35000"
-                placeholderTextColor="#64748b"
-                keyboardType="numeric"
-              />
-            </View>
-            
-            <View style={[styles.formGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Flight Time (HH:MM)</Text>
-              <TextInput
-                style={styles.input}
-                value={flightPlan.returnFlightTime}
-                onChangeText={(value) => handleInputChange('returnFlightTime', value)}
-                placeholder="02:45"
-                placeholderTextColor="#64748b"
-                maxLength={5}
-              />
-            </View>
           </View>
         </View>
       </View>
@@ -977,269 +976,330 @@ export default function FlightPlanning() {
     </View>
   );
 
-  const renderTrip1Tab = () => (
-    <View style={styles.tabContent}>
-      <View style={styles.formGroup}>
-        <Text style={styles.label}>Aircraft Identification</Text>
-        <View style={styles.readOnlyInput}>
-          <Text style={styles.readOnlyText}>{aircraftId}</Text>
-        </View>
-      </View>
-
-      <View style={styles.formGroup}>
-        <Text style={styles.label}>Flight No.</Text>
-        <TextInput
-          style={styles.input}
-          value={flightPlan.outgoingFlightNo}
-          onChangeText={(value) => handleInputChange('outgoingFlightNo', value)}
-          placeholder="Flight number"
-          placeholderTextColor="#64748b"
-          autoCapitalize="characters"
-        />
-      </View>
-
-      {/* Aircraft Weights */}
-      <View style={styles.weightsSection}>
-        <View style={styles.rowContainer}>
-          <View style={[styles.formGroup, styles.thirdWidth]}>
-            <Text style={styles.label}>Ramp Weight</Text>
-            <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyText}>
-                {aircraftData ? aircraftData.max_ramp_weight.toLocaleString() : '--,---'} kg
-              </Text>
-            </View>
-          </View>
-          
-          <View style={[styles.formGroup, styles.thirdWidth]}>
-            <Text style={styles.label}>M T/Off Weight</Text>
-            <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyText}>
-                {aircraftData ? aircraftData.max_takeoff_weight.toLocaleString() : '--,---'} kg
-              </Text>
-            </View>
-          </View>
-          
-          <View style={[styles.formGroup, styles.thirdWidth]}>
-            <Text style={styles.label}>LDG Weight</Text>
-            <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyText}>
-                {aircraftData ? aircraftData.max_landing_weight.toLocaleString() : '--,---'} kg
-              </Text>
-            </View>
+  const renderTripTab = (tripId: string) => {
+    const tripData = flightPlan.trips[tripId];
+    const tripNumber = tripId.replace('trip', '');
+    
+    return (
+      <View style={styles.tabContent}>
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Aircraft Identification</Text>
+          <View style={styles.readOnlyInput}>
+            <Text style={styles.readOnlyText}>{aircraftId}</Text>
           </View>
         </View>
 
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Airport Taxi Out Fuel</Text>
-          <View style={styles.readOnlyInput}>
-            <Text style={styles.readOnlyText}>{taxiFuel} kg</Text>
+          <Text style={styles.label}>Flight No.</Text>
+          <TextInput
+            style={styles.input}
+            value={flightPlan.outgoingFlightNo}
+            onChangeText={(value) => handleInputChange('outgoingFlightNo', value)}
+            placeholder="Flight number"
+            placeholderTextColor="#64748b"
+            autoCapitalize="characters"
+          />
+        </View>
+
+        {/* Aircraft Weights */}
+        <View style={styles.weightsSection}>
+          <View style={styles.rowContainer}>
+            <View style={[styles.formGroup, styles.thirdWidth]}>
+              <Text style={styles.label}>Ramp Weight</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>
+                  {aircraftData ? aircraftData.max_ramp_weight.toLocaleString() : '--,---'} kg
+                </Text>
+              </View>
+            </View>
+            
+            <View style={[styles.formGroup, styles.thirdWidth]}>
+              <Text style={styles.label}>M T/Off Weight</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>
+                  {aircraftData ? aircraftData.max_takeoff_weight.toLocaleString() : '--,---'} kg
+                </Text>
+              </View>
+            </View>
+            
+            <View style={[styles.formGroup, styles.thirdWidth]}>
+              <Text style={styles.label}>LDG Weight</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>
+                  {aircraftData ? aircraftData.max_landing_weight.toLocaleString() : '--,---'} kg
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Airport Taxi Out Fuel</Text>
+            <View style={styles.readOnlyInput}>
+              <Text style={styles.readOnlyText}>{taxiFuel} kg</Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      {/* TakeOFF Section */}
-      <View style={styles.speedsSection}>
-        <TouchableOpacity 
-          style={styles.speedsToggle}
-          onPress={() => setShowTakeOffSpeeds(!showTakeOffSpeeds)}
-        >
-          <Text style={styles.speedsToggleText}>TakeOFF</Text>
-          <Ionicons 
-            name={showTakeOffSpeeds ? "chevron-up" : "chevron-down"} 
-            size={20} 
-            color="#60a5fa" 
-          />
-        </TouchableOpacity>
+        {/* TakeOFF Section */}
+        <View style={styles.speedsSection}>
+          <TouchableOpacity 
+            style={styles.speedsToggle}
+            onPress={() => setShowTakeOffSpeedsPerTrip(prev => ({
+              ...prev,
+              [tripId]: !prev[tripId]
+            }))}
+          >
+            <Text style={styles.speedsToggleText}>TakeOFF</Text>
+            <Ionicons 
+              name={showTakeOffSpeedsPerTrip[tripId] ? "chevron-up" : "chevron-down"} 
+              size={20} 
+              color="#60a5fa" 
+            />
+          </TouchableOpacity>
 
-        {showTakeOffSpeeds && (
-          <View style={styles.speedsContent}>
-            <View style={styles.rowContainer}>
-              <View style={[styles.formGroup, styles.thirdWidth]}>
-                <Text style={styles.speedLabel}>V1</Text>
-                <TextInput
-                  style={[styles.input, styles.speedInput]}
-                  value={flightPlan.v1}
-                  onChangeText={(value) => handleInputChange('v1', value)}
-                  placeholder="V1"
-                  placeholderTextColor="#64748b"
-                  keyboardType="numeric"
-                />
-              </View>
-              
-              <View style={[styles.formGroup, styles.thirdWidth]}>
-                <Text style={styles.speedLabel}>VR</Text>
-                <TextInput
-                  style={[styles.input, styles.speedInput]}
-                  value={flightPlan.vr}
-                  onChangeText={(value) => handleInputChange('vr', value)}
-                  placeholder="VR"
-                  placeholderTextColor="#64748b"
-                  keyboardType="numeric"
-                />
-              </View>
-              
-              <View style={[styles.formGroup, styles.thirdWidth]}>
-                <Text style={styles.speedLabel}>V2</Text>
-                <TextInput
-                  style={[styles.input, styles.speedInput]}
-                  value={flightPlan.v2}
-                  onChangeText={(value) => handleInputChange('v2', value)}
-                  placeholder="V2"
-                  placeholderTextColor="#64748b"
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-
-            <View style={styles.nadpContainer}>
-              <View style={styles.nadpRow}>
-                <TouchableOpacity 
-                  style={[styles.nadpButton, flightPlan.nadp1 && styles.nadpButtonActive]}
-                  onPress={() => handleInputChange('nadp1', !flightPlan.nadp1)}
-                >
-                  <Text style={[styles.nadpText, flightPlan.nadp1 && styles.nadpTextActive]}>NADP 1</Text>
-                </TouchableOpacity>
+          {showTakeOffSpeedsPerTrip[tripId] && (
+            <View style={styles.speedsContent}>
+              <View style={styles.rowContainer}>
+                <View style={[styles.formGroup, styles.thirdWidth]}>
+                  <Text style={styles.speedLabel}>V1</Text>
+                  <TextInput
+                    style={[styles.input, styles.speedInput]}
+                    value={tripData.v1}
+                    onChangeText={(value) => handleTripInputChange(tripId, 'v1', value)}
+                    placeholder="V1"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                  />
+                </View>
                 
-                <TouchableOpacity 
-                  style={[styles.nadpButton, flightPlan.nadp2 && styles.nadpButtonActive]}
-                  onPress={() => handleInputChange('nadp2', !flightPlan.nadp2)}
-                >
-                  <Text style={[styles.nadpText, flightPlan.nadp2 && styles.nadpTextActive]}>NADP 2</Text>
-                </TouchableOpacity>
+                <View style={[styles.formGroup, styles.thirdWidth]}>
+                  <Text style={styles.speedLabel}>VR</Text>
+                  <TextInput
+                    style={[styles.input, styles.speedInput]}
+                    value={tripData.vr}
+                    onChangeText={(value) => handleTripInputChange(tripId, 'vr', value)}
+                    placeholder="VR"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                  />
+                </View>
+                
+                <View style={[styles.formGroup, styles.thirdWidth]}>
+                  <Text style={styles.speedLabel}>V2</Text>
+                  <TextInput
+                    style={[styles.input, styles.speedInput]}
+                    value={tripData.v2}
+                    onChangeText={(value) => handleTripInputChange(tripId, 'v2', value)}
+                    placeholder="V2"
+                    placeholderTextColor="#64748b"
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+
+              <View style={styles.nadpContainer}>
+                <View style={styles.nadpRow}>
+                  <TouchableOpacity 
+                    style={[styles.nadpButton, tripData.nadp1 && styles.nadpButtonActive]}
+                    onPress={() => handleTripInputChange(tripId, 'nadp1', !tripData.nadp1)}
+                  >
+                    <Text style={[styles.nadpText, tripData.nadp1 && styles.nadpTextActive]}>NADP 1</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity 
+                    style={[styles.nadpButton, tripData.nadp2 && styles.nadpButtonActive]}
+                    onPress={() => handleTripInputChange(tripId, 'nadp2', !tripData.nadp2)}
+                  >
+                    <Text style={[styles.nadpText, tripData.nadp2 && styles.nadpTextActive]}>NADP 2</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>EO Alt (feet)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={tripData.eoAlt}
+                  onChangeText={(value) => handleTripInputChange(tripId, 'eoAlt', value)}
+                  placeholder="Engine Out Altitude in feet"
+                  placeholderTextColor="#64748b"
+                  keyboardType="numeric"
+                />
               </View>
             </View>
+          )}
+        </View>
 
-            <View style={styles.formGroup}>
-              <Text style={styles.label}>EO Alt (feet)</Text>
+        {/* Airport Special Notes */}
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Airport Special Notes</Text>
+          <TextInput
+            style={[styles.input, styles.commentInput]}
+            value={tripData.airportSpecialNotes}
+            onChangeText={(value) => handleTripInputChange(tripId, 'airportSpecialNotes', value)}
+            placeholder="Special notes for this airport..."
+            placeholderTextColor="#64748b"
+            multiline
+            numberOfLines={3}
+            textAlignVertical="top"
+          />
+        </View>
+
+        {/* Fuel Calculations for Trip */}
+        <View style={styles.tripFuelSection}>
+          <View style={styles.rowContainer}>
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Final ZFW</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>
+                  {flightPlan.finalZfw ? parseFloat(flightPlan.finalZfw).toLocaleString() : '--,---'} kg
+                </Text>
+              </View>
+            </View>
+            
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Fuel on Landing</Text>
               <TextInput
                 style={styles.input}
-                value={flightPlan.eoAlt}
-                onChangeText={(value) => handleInputChange('eoAlt', value)}
-                placeholder="Engine Out Altitude in feet"
+                value={flightPlan.fuelOnLanding}
+                onChangeText={(value) => handleInputChange('fuelOnLanding', value)}
+                placeholder="Fuel on landing in kg"
                 placeholderTextColor="#64748b"
                 keyboardType="numeric"
               />
             </View>
           </View>
-        )}
-      </View>
 
-      {/* Airport Special Notes */}
-      <View style={styles.formGroup}>
-        <Text style={styles.label}>Airport Special Notes</Text>
-        <TextInput
-          style={[styles.input, styles.commentInput]}
-          value={flightPlan.airportSpecialNotes}
-          onChangeText={(value) => handleInputChange('airportSpecialNotes', value)}
-          placeholder="Special notes for this airport..."
-          placeholderTextColor="#64748b"
-          multiline
-          numberOfLines={3}
-          textAlignVertical="top"
-        />
-      </View>
-
-      {/* Fuel Calculations for Trip */}
-      <View style={styles.tripFuelSection}>
-        <View style={styles.rowContainer}>
-          <View style={[styles.formGroup, styles.halfWidth]}>
-            <Text style={styles.label}>Final ZFW</Text>
-            <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyText}>
-                {flightPlan.finalZfw ? parseFloat(flightPlan.finalZfw).toLocaleString() : '--,---'} kg
-              </Text>
+          <View style={styles.rowContainer}>
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>CMR</Text>
+              <TextInput
+                style={styles.input}
+                value={flightPlan.cmr}
+                onChangeText={(value) => handleInputChange('cmr', value)}
+                placeholder="CMR in kg"
+                placeholderTextColor="#64748b"
+                keyboardType="numeric"
+              />
+            </View>
+            
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Landing Weight</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>
+                  {fuelCalculations && fuelCalculations.landing_weight ? fuelCalculations.landing_weight.toLocaleString() : '--,---'} kg
+                </Text>
+              </View>
             </View>
           </View>
-          
-          <View style={[styles.formGroup, styles.halfWidth]}>
-            <Text style={styles.label}>Current Fuel</Text>
-            <TextInput
-              style={styles.input}
-              value={flightPlan.currentFuel}
-              onChangeText={(value) => handleInputChange('currentFuel', value)}
-              placeholder="Current fuel in kg"
-              placeholderTextColor="#64748b"
-              keyboardType="numeric"
-            />
-          </View>
-        </View>
 
-        <View style={styles.rowContainer}>
-          <View style={[styles.formGroup, styles.halfWidth]}>
-            <Text style={styles.label}>CMR</Text>
-            <TextInput
-              style={styles.input}
-              value={flightPlan.cmr}
-              onChangeText={(value) => handleInputChange('cmr', value)}
-              placeholder="CMR in kg"
-              placeholderTextColor="#64748b"
-              keyboardType="numeric"
-            />
-          </View>
-          
-          <View style={[styles.formGroup, styles.halfWidth]}>
-            <Text style={styles.label}>Landing Fuel</Text>
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Extra Fuel (Fuel on Landing - CMR)</Text>
             <View style={styles.readOnlyInput}>
               <Text style={styles.readOnlyText}>
-                {fuelCalculations && fuelCalculations.landing_fuel ? fuelCalculations.landing_fuel.toLocaleString() : '--,---'} kg
+                {flightPlan.fuelOnLanding && flightPlan.cmr ? 
+                  (() => {
+                    const fuel = parseFloat(flightPlan.fuelOnLanding) - parseFloat(flightPlan.cmr);
+                    const time = Math.round((fuel / 1200) * 30);
+                    const hours = Math.floor(time / 60);
+                    const minutes = time % 60;
+                    return `${fuel.toLocaleString()} kg (${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')})`;
+                  })() : '--,--- kg (--:--)'}
               </Text>
             </View>
           </View>
         </View>
 
+        {/* Time Section */}
+        <View style={styles.timeSection}>
+          <Text style={styles.sectionTitle}>Time (HH:MM)</Text>
+          
+          <View style={styles.rowContainer}>
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Off Block (Zulu)</Text>
+              <TextInput
+                style={styles.input}
+                value={tripData.offBlock}
+                onChangeText={(value) => handleTripInputChange(tripId, 'offBlock', value)}
+                placeholder="07:30"
+                placeholderTextColor="#64748b"
+                maxLength={5}
+              />
+            </View>
+            
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Takeoff (Zulu)</Text>
+              <TextInput
+                style={styles.input}
+                value={tripData.takeoff}
+                onChangeText={(value) => handleTripInputChange(tripId, 'takeoff', value)}
+                placeholder="08:00"
+                placeholderTextColor="#64748b"
+                maxLength={5}
+              />
+            </View>
+          </View>
+
+          <View style={styles.rowContainer}>
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Landing (Zulu)</Text>
+              <TextInput
+                style={styles.input}
+                value={tripData.landing}
+                onChangeText={(value) => handleTripInputChange(tripId, 'landing', value)}
+                placeholder="10:30"
+                placeholderTextColor="#64748b"
+                maxLength={5}
+              />
+            </View>
+            
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>On Chock (Zulu)</Text>
+              <TextInput
+                style={styles.input}
+                value={tripData.onChock}
+                onChangeText={(value) => handleTripInputChange(tripId, 'onChock', value)}
+                placeholder="11:00"
+                placeholderTextColor="#64748b"
+                maxLength={5}
+              />
+            </View>
+          </View>
+
+          <View style={styles.rowContainer}>
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Flight Time</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>{tripData.flightTime || '--:--'}</Text>
+              </View>
+            </View>
+            
+            <View style={[styles.formGroup, styles.halfWidth]}>
+              <Text style={styles.label}>Block Time</Text>
+              <View style={styles.readOnlyInput}>
+                <Text style={styles.readOnlyText}>{tripData.blockTime || '--:--'}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Comments Section */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Extra Fuel (Landing - CMR)</Text>
-          <View style={styles.readOnlyInput}>
-            <Text style={styles.readOnlyText}>
-              {fuelCalculations && fuelCalculations.extra_fuel_time ? 
-                `${fuelCalculations.extra_fuel_time.toLocaleString()} kg (${fuelCalculations.extra_time || '--:--'})` : '--,--- kg (--:--)'}
-            </Text>
-          </View>
+          <Text style={styles.label}>Comments</Text>
+          <TextInput
+            style={[styles.input, styles.commentInput]}
+            value={tripData.comments}
+            onChangeText={(value) => handleTripInputChange(tripId, 'comments', value)}
+            placeholder={`Trip ${tripNumber} specific comments and notes...`}
+            placeholderTextColor="#64748b"
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+          />
         </View>
       </View>
-
-      {/* Comments Section */}
-      <View style={styles.formGroup}>
-        <Text style={styles.label}>Comments</Text>
-        <TextInput
-          style={[styles.input, styles.commentInput]}
-          value={flightPlan.trip1Comments}
-          onChangeText={(value) => handleInputChange('trip1Comments', value)}
-          placeholder="Trip 1 specific comments and notes..."
-          placeholderTextColor="#64748b"
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-        />
-      </View>
-    </View>
-  );
-
-  const renderTrip2Tab = () => (
-    <View style={styles.tabContent}>
-      <View style={styles.formGroup}>
-        <Text style={styles.label}>Trip 2 Comments</Text>
-        <TextInput
-          style={[styles.input, styles.commentInput]}
-          value={flightPlan.trip2Comments}
-          onChangeText={(value) => handleInputChange('trip2Comments', value)}
-          placeholder="Trip 2 specific comments and notes..."
-          placeholderTextColor="#64748b"
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-        />
-      </View>
-
-      <View style={styles.comingSoonContainer}>
-        <Ionicons name="construct-outline" size={48} color="#60a5fa" />
-        <Text style={styles.comingSoonTitle}>Trip 2 Details</Text>
-        <Text style={styles.comingSoonText}>
-          Additional trip planning features will be available here for multi-leg flights and return journeys.
-        </Text>
-      </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safeContainer}>
@@ -1262,41 +1322,45 @@ export default function FlightPlanning() {
       </View>
 
       {/* Tab Navigation */}
-      <View style={styles.tabContainer}>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'prebrief' && styles.activeTab]}
-          onPress={() => setActiveTab('prebrief')}
-        >
-          <Text style={[styles.tabText, activeTab === 'prebrief' && styles.activeTabText]}>
-            Pre Brief
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'fuel' && styles.activeTab]}
-          onPress={() => setActiveTab('fuel')}
-        >
-          <Text style={[styles.tabText, activeTab === 'fuel' && styles.activeTabText]}>
-            Fuel Planning
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'trip1' && styles.activeTab]}
-          onPress={() => setActiveTab('trip1')}
-        >
-          <Text style={[styles.tabText, activeTab === 'trip1' && styles.activeTabText]}>
-            Trip 1
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'trip2' && styles.activeTab]}
-          onPress={() => setActiveTab('trip2')}
-        >
-          <Text style={[styles.tabText, activeTab === 'trip2' && styles.activeTabText]}>
-            Trip 2
-          </Text>
-          <Ionicons name="add" size={16} color={activeTab === 'trip2' ? '#fff' : '#94a3b8'} style={{ marginLeft: 4 }} />
-        </TouchableOpacity>
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScrollContainer}>
+        <View style={styles.tabContainer}>
+          <TouchableOpacity 
+            style={[styles.tab, activeTab === 'prebrief' && styles.activeTab]}
+            onPress={() => setActiveTab('prebrief')}
+          >
+            <Text style={[styles.tabText, activeTab === 'prebrief' && styles.activeTabText]}>
+              Pre Brief
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.tab, activeTab === 'fuel' && styles.activeTab]}
+            onPress={() => setActiveTab('fuel')}
+          >
+            <Text style={[styles.tabText, activeTab === 'fuel' && styles.activeTabText]}>
+              Fuel Planning
+            </Text>
+          </TouchableOpacity>
+          
+          {tripTabs.map((tripTab) => (
+            <TouchableOpacity 
+              key={tripTab}
+              style={[styles.tab, activeTab === tripTab && styles.activeTab]}
+              onPress={() => setActiveTab(tripTab)}
+            >
+              <Text style={[styles.tabText, activeTab === tripTab && styles.activeTabText]}>
+                {tripTab.replace('trip', 'Trip ')}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          
+          <TouchableOpacity 
+            style={styles.addTripTab}
+            onPress={addNewTrip}
+          >
+            <Ionicons name="add" size={20} color="#60a5fa" />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
 
       <KeyboardAvoidingView 
         style={styles.keyboardContainer}
@@ -1358,22 +1422,25 @@ const styles = StyleSheet.create({
   saveButton: {
     padding: 8,
   },
+  tabScrollContainer: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+  },
   tabContainer: {
     flexDirection: 'row',
     backgroundColor: '#334155',
-    marginHorizontal: 16,
     borderRadius: 8,
-    marginBottom: 16,
+    padding: 2,
   },
   tab: {
-    flex: 1,
     paddingVertical: 12,
+    paddingHorizontal: 16,
     alignItems: 'center',
     borderRadius: 6,
     marginHorizontal: 2,
-    marginVertical: 2,
     flexDirection: 'row',
     justifyContent: 'center',
+    minWidth: 80,
   },
   activeTab: {
     backgroundColor: '#3b82f6',
@@ -1386,6 +1453,18 @@ const styles = StyleSheet.create({
   activeTabText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  addTripTab: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+    marginHorizontal: 2,
+    backgroundColor: 'rgba(96, 165, 250, 0.1)',
+    borderWidth: 1,
+    borderColor: '#60a5fa',
+    borderStyle: 'dashed',
   },
   keyboardContainer: {
     flex: 1,
@@ -1513,24 +1592,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  flightDetailsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  tripSection: {
-    width: '48%',
+  compactFlightDetails: {
     backgroundColor: '#0f172a',
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#334155',
-  },
-  tripTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#60a5fa',
-    marginBottom: 16,
-    textAlign: 'center',
   },
   noteContainer: {
     backgroundColor: '#fbbf24',
@@ -1634,23 +1701,12 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
     marginTop: 16,
   },
-  comingSoonContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 64,
-  },
-  comingSoonTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#e2e8f0',
+  timeSection: {
+    backgroundColor: '#0f172a',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#334155',
     marginTop: 16,
-    marginBottom: 8,
-  },
-  comingSoonText: {
-    fontSize: 16,
-    color: '#94a3b8',
-    textAlign: 'center',
-    lineHeight: 24,
   },
 });
